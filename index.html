@@ -1,0 +1,3402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>YaarWin - Admin Control Center (RTDB Live)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', sans-serif;
+    }
+
+    body {
+      background-color: #f3f6fa;
+      margin: 0;
+      padding: 0;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    .sidebar-drawer {
+      transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .num-lock-card {
+      transition: all 0.15s ease;
+    }
+    .num-lock-card:active {
+      transform: scale(0.96);
+    }
+    .num-lock-card.selected {
+      box-shadow: 0 0 0 3px #12c269, 0 8px 18px rgba(18, 194, 105, 0.28);
+      border-color: #12c269;
+      background-color: #ecfdf5;
+    }
+
+    .size-lock-btn.selected {
+      box-shadow: 0 0 0 3px #0f172a;
+      transform: scale(1.02);
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .live-pulse {
+      animation: pulseDot 1.6s infinite ease-in-out;
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+
+  <!-- ==================== ADMIN AUTH SECURITY GATE ==================== -->
+  <div id="adminAuthOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-gradient-to-br from-[#12c269] to-[#0b8a49] px-6 py-5 text-white">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center text-white">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <h2 class="text-xl font-black italic tracking-tight">YaarWin Admin</h2>
+            <p class="text-[11px] font-bold text-emerald-100 uppercase tracking-wider">Secure Firebase Auth Gate</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loading State -->
+      <div id="adminAuthLoadingView" class="p-8 text-center space-y-3">
+        <div class="w-9 h-9 mx-auto rounded-full border-4 border-emerald-200 border-t-[#12c269] animate-spin"></div>
+        <p class="text-xs font-bold text-slate-500">Checking admin session...</p>
+      </div>
+
+      <!-- Login Form -->
+      <form id="adminAuthLoginView" onsubmit="handleAdminLoginSubmit(event)" class="hidden p-6 space-y-4">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-800">Admin Sign In</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Authorized Firebase account se login karein</p>
+        </div>
+
+        <div id="adminLoginError" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold rounded-xl px-3.5 py-2.5"></div>
+
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Admin Email</label>
+            <input id="adminLoginEmail" type="email" required autocomplete="email" placeholder="admin@example.com" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Password</label>
+            <input id="adminLoginPassword" type="password" required autocomplete="current-password" placeholder="Enter password" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+          </div>
+        </div>
+
+        <button id="adminLoginSubmitBtn" type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#12c269] to-[#0ea85b] hover:brightness-105 text-white font-extrabold text-sm shadow-md shadow-emerald-500/20 transition">
+          Sign In to Admin Panel
+        </button>
+
+        <p class="text-[11px] text-center text-slate-400 leading-relaxed">
+          Pehli baar setup kar rahe hain? Apne Firebase Email/Password account se login karein, fir <strong>Claim Super Admin Access</strong> dabakar admin ban jayein.
+        </p>
+      </form>
+
+      <!-- Unauthorized / First-time Setup View -->
+      <div id="adminAuthDeniedView" class="hidden p-6 space-y-4">
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1">
+          <p id="adminDeniedTitle" class="text-sm font-extrabold text-amber-900">Admin Access Required</p>
+          <p id="adminDeniedMsg" class="text-xs text-amber-800 leading-relaxed">Is account ko abhi admin permission nahi hai.</p>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[10px] font-extrabold text-slate-400 uppercase">Your Firebase UID</p>
+            <p id="adminDeniedUid" class="text-xs font-mono font-bold text-slate-800 truncate">-</p>
+          </div>
+          <button type="button" onclick="copyAdminDeniedUid()" class="shrink-0 bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg">
+            Copy
+          </button>
+        </div>
+
+        <div id="adminClaimSetupWrap" class="hidden space-y-2.5">
+          <p class="text-xs text-slate-600 leading-relaxed">
+            <strong>First-Time Setup:</strong> Abhi <code class="font-mono text-[11px] bg-slate-100 px-1 py-0.5 rounded">yaarwin/admins</code> khali hai. Niche click karke is account ko Super Admin set karein.
+          </p>
+          <button id="adminClaimBtn" type="button" onclick="handleClaimSuperAdmin()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#12c269] to-[#0ea85b] text-white font-extrabold text-sm shadow-md shadow-emerald-500/20">
+            Claim Super Admin Access
+          </button>
+        </div>
+
+        <button type="button" onclick="handleAdminLogout()" class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs">
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MOBILE OVERLAY BACKDROP ==================== -->
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 lg:hidden"></div>
+
+  <!-- ==================== SIDEBAR NAVIGATION ==================== -->
+  <aside id="adminSidebar" class="sidebar-drawer fixed lg:static inset-y-0 left-0 z-50 w-[280px] bg-white border-r border-slate-200/80 flex flex-col justify-between -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
+
+    <div>
+      <div class="px-5 py-4 flex items-center justify-between border-b border-slate-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#12c269] to-[#0b8a49] text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[18px] font-black italic tracking-tight bg-gradient-to-r from-[#0fb865] to-[#1dd478] bg-clip-text text-transparent">
+                YaarWin
+              </span>
+              <span id="rtdbSidebarStatus" class="inline-flex items-center gap-1 bg-amber-50 text-amber-600 border border-amber-200 text-[9px] font-black px-1.5 py-0.5 rounded-full">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500 live-pulse"></span> CONNECTING...
+              </span>
+            </div>
+            <p class="text-[10px] font-extrabold tracking-wider text-slate-400 uppercase mt-0.5">ADMIN CONTROL CENTER</p>
+          </div>
+        </div>
+
+        <button onclick="toggleSidebar(false)" aria-label="Close Menu" class="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M18 6L6 18M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="px-3.5 py-4 space-y-1 overflow-y-auto max-h-[calc(100vh-140px)]">
+        <p class="px-3 pb-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">MAIN</p>
+
+        <button onclick="switchAdminPage('dashboard')" data-nav="dashboard" class="nav-item active w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-bold bg-gradient-to-r from-[#12c269] to-[#0ea85b] text-white shadow-md shadow-emerald-500/20 transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">📊</span>
+            <span>Dashboard</span>
+          </span>
+        </button>
+
+        <button onclick="switchAdminPage('wingo')" data-nav="wingo" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">🎯</span>
+            <span>WinGo Controller</span>
+          </span>
+        </button>
+
+        <button onclick="switchAdminPage('users')" data-nav="users" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">👥</span>
+            <span>Users &amp; Wallets</span>
+          </span>
+        </button>
+
+        <button onclick="switchAdminPage('deposits')" data-nav="deposits" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">💳</span>
+            <span>Deposits</span>
+          </span>
+          <span id="sidebarDepositBadge" class="bg-amber-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button onclick="switchAdminPage('withdrawals')" data-nav="withdrawals" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">🏦</span>
+            <span>Withdrawals</span>
+          </span>
+          <span id="sidebarWithdrawBadge" class="bg-rose-500 text-white text-[11px] font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </button>
+
+        <button onclick="switchAdminPage('history')" data-nav="history" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">📜</span>
+            <span>History &amp; Audit</span>
+          </span>
+        </button>
+
+        <button onclick="switchAdminPage('payment')" data-nav="payment" class="nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+          <span class="flex items-center gap-3">
+            <span class="text-base">⚙️</span>
+            <span>Payment &amp; Settings</span>
+          </span>
+        </button>
+
+        <div class="pt-4 mt-3 border-t border-slate-100">
+          <p class="px-3 pb-1.5 text-[11px] font-bold tracking-wider text-slate-400 uppercase">ACCOUNT</p>
+          <button onclick="switchAdminPage('payment')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <span class="flex items-center gap-3">
+              <span>⚙️</span>
+              <span>Settings</span>
+            </span>
+          </button>
+          <button onclick="showToast('Telegram Admin Support Bot Connected')" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 hover:bg-slate-100 transition">
+            <span class="flex items-center gap-3">
+              <span class="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center text-[10px]">✈</span>
+              <span>Support</span>
+            </span>
+            <span class="bg-sky-50 text-sky-600 border border-sky-200 text-[10px] font-extrabold px-2 py-0.5 rounded">TG</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-3.5 border-t border-slate-100 bg-slate-50/70 space-y-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-[#12c269] text-white font-black text-xs flex items-center justify-center shadow-xs shrink-0">
+            YW
+          </div>
+          <div class="min-w-0">
+            <p id="adminRoleLabel" class="text-xs font-extrabold text-slate-800 truncate">Super Admin</p>
+            <p id="adminProfileEmail" class="text-[10px] text-slate-500 font-semibold truncate">Not signed in</p>
+            <p id="rtdbFooterStatus" class="text-[10px] text-amber-600 font-semibold truncate">● Connecting to Realtime DB...</p>
+          </div>
+        </div>
+        <span class="text-[10px] font-bold bg-emerald-100 text-[#0b8a49] px-2 py-0.5 rounded-md shrink-0">RTDB</span>
+      </div>
+      <button onclick="handleAdminLogout()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-xs font-extrabold transition">
+        Logout Admin
+      </button>
+    </div>
+  </aside>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <div class="flex-1 flex flex-col min-w-0">
+
+    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-6 py-3.5 sticky top-0 z-30 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <button onclick="toggleSidebar(true)" aria-label="Open Menu" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#12c269] flex items-center justify-center shrink-0 transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 id="headerPageTitle" class="text-[17px] sm:text-[20px] font-extrabold text-slate-800 truncate">Dashboard Overview</h1>
+            <span class="hidden sm:inline-flex items-center gap-1 bg-emerald-50 text-[#12c269] text-[10px] font-extrabold px-2 py-0.5 rounded-full border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#12c269] live-pulse"></span> LIVE
+            </span>
+          </div>
+          <p class="text-[11px] sm:text-xs text-slate-400 font-medium truncate">Real-time platform analytics &amp; game management</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="bg-slate-900 text-white px-3 py-1.5 rounded-xl flex items-center gap-2 shadow-xs">
+          <span class="w-2 h-2 rounded-full bg-[#2ee585] live-pulse"></span>
+          <span class="text-[11px] sm:text-xs font-bold text-slate-300 hidden sm:inline">WinGo 30s Timer:</span>
+          <span id="globalHeaderTimer" class="text-xs sm:text-sm font-black text-[#2ee585] tracking-wider">00:19</span>
+        </div>
+
+        <button id="soundAlertToggleBtn" onclick="toggleAdminSoundAlerts()" title="Deposit/Withdrawal Sound Alert" class="bg-emerald-50 hover:bg-emerald-100 text-[#0b8a49] border border-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95">
+          <span id="soundAlertIcon">🔔</span>
+          <span id="soundAlertLabel" class="hidden md:inline">Alert ON</span>
+        </button>
+
+        <button onclick="syncLiveData(this)" class="bg-emerald-50 hover:bg-[#12c269] text-[#12c269] hover:text-white border border-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95">
+          <span class="inline-block" id="syncIcon">↻</span>
+          <span class="hidden sm:inline">Sync Live</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="p-4 lg:p-6 max-w-6xl w-full mx-auto space-y-5">
+
+      <!-- ==================== PAGE 1: DASHBOARD OVERVIEW ==================== -->
+      <section id="page-dashboard" class="admin-page space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">TODAY'S DEPOSIT</span>
+              <span class="w-9 h-9 rounded-xl bg-emerald-50 text-[#12c269] flex items-center justify-center text-base font-bold">💳</span>
+            </div>
+            <p id="statTodayDeposit" class="text-2xl font-black text-slate-800 mt-3">₹0.00</p>
+            <div class="mt-2 flex items-center justify-between text-xs">
+              <span id="statDepositMeta" class="text-[#12c269] font-bold bg-emerald-50 px-2 py-0.5 rounded-md">0 Deposits</span>
+              <span class="text-slate-400">UPI / USDT</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">TODAY'S WITHDRAWAL</span>
+              <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-base font-bold">🏦</span>
+            </div>
+            <p id="statTodayWithdrawal" class="text-2xl font-black text-slate-800 mt-3">₹0.00</p>
+            <div class="mt-2 flex items-center justify-between text-xs">
+              <span id="statWithdrawMeta" class="text-rose-500 font-bold bg-rose-50 px-2 py-0.5 rounded-md">0 Withdrawals</span>
+              <span class="text-slate-400">Bank / UPI</span>
+            </div>
+          </div>
+
+          <div class="bg-gradient-to-br from-[#10b864] to-[#0b8a49] rounded-2xl p-5 text-white shadow-md shadow-emerald-500/15">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold tracking-wider text-emerald-100 uppercase">NET PLATFORM PROFIT</span>
+              <span class="w-9 h-9 rounded-xl bg-white/20 text-white flex items-center justify-center text-base font-bold">📈</span>
+            </div>
+            <p id="statNetProfit" class="text-2xl font-black text-white mt-3">₹0.00</p>
+            <div class="mt-2 flex items-center justify-between text-xs">
+              <span id="statProfitMargin" class="bg-white/20 text-white font-bold px-2 py-0.5 rounded-md">0.0% Margin</span>
+              <span class="text-emerald-100">Deposit - Payout</span>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-extrabold tracking-wider text-slate-400 uppercase">ACTIVE PLAYERS</span>
+              <span class="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-base font-bold">👥</span>
+            </div>
+            <p id="statActivePlayers" class="text-2xl font-black text-slate-800 mt-3">0</p>
+            <div class="mt-2 flex items-center justify-between text-xs">
+              <span class="text-purple-600 font-bold bg-purple-50 px-2 py-0.5 rounded-md">● RTDB Synced</span>
+              <span id="dashRegUsersCount" class="text-slate-400">0 Logged In</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/70 shadow-xs">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-800">Live WinGo Engine Summary</h2>
+                <p class="text-xs text-slate-400">Instant access to active periods and live pool exposure</p>
+              </div>
+              <button onclick="switchAdminPage('wingo')" class="bg-[#12c269] hover:bg-[#0ea85b] text-white text-xs font-extrabold px-4 py-2 rounded-xl shadow-xs transition">
+                Open WinGo Controller &rarr;
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-3">
+                <p class="text-[11px] font-bold text-[#0b8a49]">WinGo 30sec</p>
+                <p id="dashPeriod30s" class="text-xs font-extrabold text-slate-700 mt-1 truncate">20261204100050825</p>
+                <p id="dashTimer30s" class="text-lg font-black text-[#12c269] mt-1">00:19</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <p class="text-[11px] font-bold text-slate-500">WinGo 1Min</p>
+                <p id="dashPeriod1m" class="text-xs font-extrabold text-slate-700 mt-1 truncate">20261204100010425</p>
+                <p id="dashTimer1m" class="text-lg font-black text-slate-800 mt-1">00:42</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <p class="text-[11px] font-bold text-slate-500">WinGo 3Min</p>
+                <p id="dashPeriod3m" class="text-xs font-extrabold text-slate-700 mt-1 truncate">20261204100020118</p>
+                <p id="dashTimer3m" class="text-lg font-black text-slate-800 mt-1">02:05</p>
+              </div>
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                <p class="text-[11px] font-bold text-slate-500">WinGo 5Min</p>
+                <p id="dashPeriod5m" class="text-xs font-extrabold text-slate-700 mt-1 truncate">20261204100030064</p>
+                <p id="dashTimer5m" class="text-lg font-black text-slate-800 mt-1">03:35</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-xs flex flex-col justify-between">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-800">Action Required</h2>
+              <p class="text-xs text-slate-400 mb-3">Pending financial approvals</p>
+              <div class="space-y-2.5">
+                <div onclick="switchAdminPage('deposits')" class="p-3 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-between cursor-pointer hover:bg-amber-100/60 transition">
+                  <div>
+                    <p class="text-xs font-extrabold text-slate-800">Deposit Approvals</p>
+                    <p id="dashDepSubtext" class="text-[11px] text-amber-700">₹0.00 waiting UTR check</p>
+                  </div>
+                  <span id="dashDepCount" class="bg-amber-500 text-white text-xs font-black px-2.5 py-1 rounded-lg">0</span>
+                </div>
+
+                <div onclick="switchAdminPage('withdrawals')" class="p-3 rounded-xl bg-rose-50 border border-rose-200/80 flex items-center justify-between cursor-pointer hover:bg-rose-100/60 transition">
+                  <div>
+                    <p class="text-xs font-extrabold text-slate-800">Withdrawal Requests</p>
+                    <p id="dashWdSubtext" class="text-[11px] text-rose-700">₹0.00 pending payout</p>
+                  </div>
+                  <span id="dashWdCount" class="bg-rose-500 text-white text-xs font-black px-2.5 py-1 rounded-lg">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Broadcast Notice & Quick Actions -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-800">Live Platform Broadcast &amp; Report Export</h2>
+              <p class="text-xs text-slate-400">Push urgent announcement to RTDB or download deposits &amp; withdrawals CSV report</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="switchAdminPage('history')" class="bg-emerald-50 hover:bg-emerald-100 text-[#0b8a49] border border-emerald-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+                📜 History &amp; Profit
+              </button>
+              <button onclick="switchAdminPage('payment')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+                🚀 Force Update
+              </button>
+              <button onclick="openApkManagerSection()" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+                📱 APK Manager
+              </button>
+              <button onclick="openResetFinanceModal('both')" class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+                🧹 Reset D/W
+              </button>
+              <button onclick="exportFinanceCsv()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+                ⬇ Export Finance CSV
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-2.5">
+            <input id="adminBroadcastInput" type="text" placeholder="Type live notice for players (e.g. Instant UPI & +3% bonus active)..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            <button onclick="publishBroadcastNotice()" class="bg-[#12c269] hover:bg-[#0ea85b] text-white text-xs font-extrabold px-4 py-2 rounded-xl shrink-0 transition">
+              Push Notice
+            </button>
+          </div>
+          <p id="adminBroadcastStatus" class="text-[11px] font-semibold text-emerald-700">
+            Active Notice: Welcome to YaarWin! Please use the official YaarWin website only and contact support for any assistance.
+          </p>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 2: WINGO CONTROLLER ==================== -->
+      <section id="page-wingo" class="admin-page hidden space-y-5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800">WinGo Result &amp; Pool Controller</h2>
+              <p class="text-xs text-slate-400">Real-time platform analytics &amp; game management</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="bg-slate-100 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-lg">
+                WinGo 30s Timer: <strong id="inline30sTimer" class="text-[#12c269]">00:19</strong>
+              </span>
+              <button onclick="syncLiveData(this)" class="bg-emerald-50 text-[#12c269] border border-emerald-200 text-xs font-extrabold px-3 py-1.5 rounded-lg">
+                ↻ Sync Live
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 bg-slate-100 p-1.5 rounded-xl">
+            <button onclick="selectControllerMode('WinGo 30sec')" data-ctrl-mode="WinGo 30sec" class="ctrl-mode-btn active bg-[#12c269] text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-lg shadow-xs transition">
+              WinGo 30sec
+            </button>
+            <button onclick="selectControllerMode('WinGo 1Min')" data-ctrl-mode="WinGo 1Min" class="ctrl-mode-btn text-slate-600 hover:bg-white/70 font-bold text-xs sm:text-sm py-2.5 rounded-lg transition">
+              WinGo 1Min
+            </button>
+            <button onclick="selectControllerMode('WinGo 3Min')" data-ctrl-mode="WinGo 3Min" class="ctrl-mode-btn text-slate-600 hover:bg-white/70 font-bold text-xs sm:text-sm py-2.5 rounded-lg transition">
+              WinGo 3Min
+            </button>
+            <button onclick="selectControllerMode('WinGo 5Min')" data-ctrl-mode="WinGo 5Min" class="ctrl-mode-btn text-slate-600 hover:bg-white/70 font-bold text-xs sm:text-sm py-2.5 rounded-lg transition">
+              WinGo 5Min
+            </button>
+          </div>
+
+          <div class="bg-gradient-to-r from-[#0e9f56] to-[#12c269] rounded-2xl p-4 text-white space-y-3 shadow-sm">
+            <div>
+              <p class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-100">ACTIVE PERIOD</p>
+              <p id="ctrlActivePeriod" class="text-xl sm:text-2xl font-black tracking-wide mt-0.5">20261204100050825</p>
+            </div>
+
+            <div class="pt-2 border-t border-white/20">
+              <p class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-100">TIME LEFT</p>
+              <p id="ctrlTimeLeft" class="text-2xl sm:text-3xl font-black tracking-wider mt-0.5">00:19</p>
+            </div>
+
+            <div class="pt-2 border-t border-white/20 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-extrabold">Set Next Winning Result</p>
+                <p id="ctrlModeBadge" class="inline-block mt-1 bg-white text-[#0b8a49] text-xs font-black px-3 py-1 rounded-full shadow-2xs">
+                  Mode: Auto Random
+                </p>
+              </div>
+              <span id="ctrlLockedIndicator" class="hidden bg-amber-300 text-slate-900 text-xs font-black px-3 py-1 rounded-full">
+                🔒 LOCKED
+              </span>
+            </div>
+          </div>
+
+          <p class="text-xs font-semibold text-slate-600 bg-slate-50 border border-slate-200/80 rounded-xl px-3.5 py-2.5">
+            Click any number <strong class="text-slate-800">BIG / SMALL</strong> or <strong class="text-slate-800">0–9</strong> below to lock the exact winning result for the current period.
+          </p>
+
+          <div class="grid grid-cols-2 gap-3">
+            <button id="btnLockBig" onclick="lockSizeResult('Big')" class="size-lock-btn bg-gradient-to-b from-amber-400 to-amber-500 hover:brightness-105 text-white font-black text-base py-3 rounded-xl shadow-sm transition">
+              BIG
+            </button>
+            <button id="btnLockSmall" onclick="lockSizeResult('Small')" class="size-lock-btn bg-gradient-to-b from-blue-400 to-blue-600 hover:brightness-105 text-white font-black text-base py-3 rounded-xl shadow-sm transition">
+              SMALL
+            </button>
+          </div>
+
+          <div id="numberLockGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <button onclick="resetToAutoRandom()" class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-xs sm:text-sm transition">
+              Reset to Auto-Random
+            </button>
+            <button onclick="autoPickLowestPayout()" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 text-slate-900 font-black text-xs sm:text-sm shadow-sm transition">
+              ⚡ Auto-Pick Lowest Payout Number (<span id="lowestPayoutNumLabel">0</span>)
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-800">Current Round Bet Pool</h3>
+            <span class="text-xs font-bold text-[#12c269] bg-emerald-50 px-2.5 py-1 rounded-full">Live Exposure</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="rounded-xl bg-emerald-50/80 border border-emerald-200 p-3.5">
+              <p class="text-xs font-bold text-[#0b8a49]">Green Bets (1,3,5,7,9)</p>
+              <p id="poolGreenAmt" class="text-xl font-black text-[#12c269] mt-1">₹0.00</p>
+            </div>
+            <div class="rounded-xl bg-rose-50/80 border border-rose-200 p-3.5">
+              <p class="text-xs font-bold text-rose-700">Red Bets (0,2,4,6,8)</p>
+              <p id="poolRedAmt" class="text-xl font-black text-rose-600 mt-1">₹0.00</p>
+            </div>
+            <div class="rounded-xl bg-purple-50/80 border border-purple-200 p-3.5">
+              <p class="text-xs font-bold text-purple-700">Violet Bets (0,5)</p>
+              <p id="poolVioletAmt" class="text-xl font-black text-purple-600 mt-1">₹0.00</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-amber-50/80 border border-amber-200 p-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-extrabold text-amber-800">BIG (5–9)</p>
+                <p id="poolBigAmt" class="text-lg sm:text-xl font-black text-amber-600 mt-0.5">₹0</p>
+              </div>
+              <span class="text-2xl">🔼</span>
+            </div>
+
+            <div class="rounded-xl bg-blue-50/80 border border-blue-200 p-3.5 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-extrabold text-blue-800">SMALL (0–4)</p>
+                <p id="poolSmallAmt" class="text-lg sm:text-xl font-black text-blue-600 mt-0.5">₹0</p>
+              </div>
+              <span class="text-2xl">🔽</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 3: USERS & WALLETS ==================== -->
+      <section id="page-users" class="admin-page hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800">Player &amp; Wallet Management</h2>
+              <p class="text-xs text-slate-400">Live logged-in users synced from the website</p>
+            </div>
+
+            <div class="relative w-full sm:w-72">
+              <input id="playerSearchInput" type="text" oninput="renderUsersTable()" placeholder="Search by UID or Username..." class="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269] focus:bg-white transition" />
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-slate-700">Logged-In Players</h3>
+            <span id="usersCountLabel" class="text-xs font-semibold text-slate-400">Showing 0 accounts</span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr class="bg-[#12c269] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-3.5">UID</th>
+                  <th class="py-3 px-3.5">USERNAME / EMAIL</th>
+                  <th class="py-3 px-3.5">VIP / STREAK</th>
+                  <th class="py-3 px-3.5">INVITES / REF</th>
+                  <th class="py-3 px-3.5">MAIN WALLET</th>
+                  <th class="py-3 px-3.5">SAFE VAULT</th>
+                  <th class="py-3 px-3.5">STATUS</th>
+                  <th class="py-3 px-3.5 text-right">ACTIONS</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 4: DEPOSITS ==================== -->
+      <section id="page-deposits" class="admin-page hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold text-slate-800">Deposit Approval Queue</h2>
+                <span id="depositQueueCountPill" class="bg-amber-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">0</span>
+              </div>
+              <p class="text-xs text-slate-400">Real-time user deposits synced via Firebase Realtime DB</p>
+            </div>
+            <button onclick="openResetFinanceModal('deposits')" class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition shrink-0">
+              🧹 Deposit &amp; Withdrawal Reset
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse min-w-[720px]">
+              <thead>
+                <tr class="bg-[#12c269] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-3.5">ORDER ID</th>
+                  <th class="py-3 px-3.5">USER UID</th>
+                  <th class="py-3 px-3.5">METHOD</th>
+                  <th class="py-3 px-3.5">UTR / REF</th>
+                  <th class="py-3 px-3.5">AMOUNT (+BONUS)</th>
+                  <th class="py-3 px-3.5">STATUS</th>
+                  <th class="py-3 px-3.5 text-right">ACTION</th>
+                </tr>
+              </thead>
+              <tbody id="depositsTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 5: WITHDRAWALS ==================== -->
+      <section id="page-withdrawals" class="admin-page hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <div class="flex items-center gap-2">
+                <h2 class="text-lg font-extrabold text-slate-800">Withdrawal Payout Queue</h2>
+                <span id="withdrawQueueCountPill" class="bg-rose-500 text-white text-xs font-black px-2.5 py-0.5 rounded-full">0</span>
+              </div>
+              <p class="text-xs text-slate-400">Live user withdrawal requests synced via Firebase Realtime DB</p>
+            </div>
+            <button onclick="openResetFinanceModal('withdrawals')" class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition shrink-0">
+              🧹 Deposit &amp; Withdrawal Reset
+            </button>
+          </div>
+
+          <h3 class="text-sm font-extrabold text-slate-700 mb-2.5">Player Withdrawal Requests</h3>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse min-w-[780px]">
+              <thead>
+                <tr class="bg-[#12c269] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-3.5">WITHDRAW ID</th>
+                  <th class="py-3 px-3.5">USER UID</th>
+                  <th class="py-3 px-3.5">BANK / UPI DETAILS</th>
+                  <th class="py-3 px-3.5">AMOUNT</th>
+                  <th class="py-3 px-3.5">TIME</th>
+                  <th class="py-3 px-3.5">STATUS</th>
+                  <th class="py-3 px-3.5 text-right">ACTION</th>
+                </tr>
+              </thead>
+              <tbody id="withdrawalsTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 6: HISTORY & AUDIT ==================== -->
+      <section id="page-history" class="admin-page hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-800">Betting, Round &amp; Profit Audit</h2>
+              <p class="text-xs text-slate-400">Live RTDB records from <code class="font-mono">roundHistory</code>, <code class="font-mono">userBets</code> &amp; <code class="font-mono">transactions</code></p>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl w-fit">
+              <button onclick="switchHistoryTab('rounds')" data-hist-tab="rounds" class="hist-tab-btn bg-[#12c269] text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition">Round Results</button>
+              <button onclick="switchHistoryTab('bets')" data-hist-tab="bets" class="hist-tab-btn text-slate-600 hover:bg-white/80 text-xs font-bold px-3 py-1.5 rounded-lg transition">Player Bets</button>
+              <button onclick="switchHistoryTab('transactions')" data-hist-tab="transactions" class="hist-tab-btn text-slate-600 hover:bg-white/80 text-xs font-bold px-3 py-1.5 rounded-lg transition">Transactions</button>
+            </div>
+          </div>
+
+          <!-- Profit Summary KPI Strip -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+              <p class="text-[10px] font-extrabold text-emerald-700 uppercase">Approved Deposits</p>
+              <p id="auditApprovedDep" class="text-base font-black text-emerald-800 mt-1">₹0.00</p>
+            </div>
+            <div class="bg-rose-50 border border-rose-200 rounded-xl p-3">
+              <p class="text-[10px] font-extrabold text-rose-700 uppercase">Paid Withdrawals</p>
+              <p id="auditPaidWd" class="text-base font-black text-rose-800 mt-1">₹0.00</p>
+            </div>
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-3">
+              <p class="text-[10px] font-extrabold text-sky-700 uppercase">Total Bets</p>
+              <p id="auditTotalBets" class="text-base font-black text-sky-800 mt-1">₹0.00</p>
+            </div>
+            <div class="bg-amber-50 border border-amber-200 rounded-xl p-3">
+              <p class="text-[10px] font-extrabold text-amber-700 uppercase">Bet Payouts</p>
+              <p id="auditTotalPayouts" class="text-base font-black text-amber-800 mt-1">₹0.00</p>
+            </div>
+            <div class="bg-slate-900 rounded-xl p-3 col-span-2 sm:col-span-1">
+              <p class="text-[10px] font-extrabold text-slate-300 uppercase">House Bet Profit</p>
+              <p id="auditNetProfit" class="text-base font-black text-[#2ee585] mt-1">₹0.00</p>
+            </div>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="historyModeFilter" onchange="renderHistoryAuditView()" class="bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#12c269]">
+              <option value="ALL">All Modes</option>
+              <option value="WinGo 30sec">WinGo 30sec</option>
+              <option value="WinGo 1Min">WinGo 1Min</option>
+              <option value="WinGo 3Min">WinGo 3Min</option>
+              <option value="WinGo 5Min">WinGo 5Min</option>
+            </select>
+            <input id="historySearchInput" type="text" oninput="renderHistoryAuditView()" placeholder="Filter by UID, Period, or title..." class="flex-1 min-w-[200px] bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            <button type="button" onclick="clearHistoryFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl">Clear</button>
+          </div>
+
+          <!-- Tab: Round Results -->
+          <div id="histTabRounds" class="overflow-x-auto rounded-xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse min-w-[640px]">
+              <thead>
+                <tr class="bg-[#12c269] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-3.5">MODE</th>
+                  <th class="py-3 px-3.5">PERIOD</th>
+                  <th class="py-3 px-3.5">NUMBER</th>
+                  <th class="py-3 px-3.5">SIZE</th>
+                  <th class="py-3 px-3.5">COLOR</th>
+                  <th class="py-3 px-3.5 text-right">SETTLED AT</th>
+                </tr>
+              </thead>
+              <tbody id="roundHistoryTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+
+          <!-- Tab: Player Bets -->
+          <div id="histTabBets" class="hidden overflow-x-auto rounded-xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse min-w-[740px]">
+              <thead>
+                <tr class="bg-[#12c269] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-3.5">USER UID</th>
+                  <th class="py-3 px-3.5">MODE / PERIOD</th>
+                  <th class="py-3 px-3.5">SELECTION</th>
+                  <th class="py-3 px-3.5">BET AMT</th>
+                  <th class="py-3 px-3.5">PAYOUT</th>
+                  <th class="py-3 px-3.5">STATUS</th>
+                  <th class="py-3 px-3.5 text-right">TIME</th>
+                </tr>
+              </thead>
+              <tbody id="playerBetsTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+
+          <!-- Tab: Transactions -->
+          <div id="histTabTransactions" class="hidden overflow-x-auto rounded-xl border border-slate-200/80">
+            <table class="w-full text-left border-collapse min-w-[660px]">
+              <thead>
+                <tr class="bg-[#12c269] text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th class="py-3 px-3.5">USER UID</th>
+                  <th class="py-3 px-3.5">TITLE</th>
+                  <th class="py-3 px-3.5">TYPE</th>
+                  <th class="py-3 px-3.5">AMOUNT</th>
+                  <th class="py-3 px-3.5 text-right">TIME</th>
+                </tr>
+              </thead>
+              <tbody id="transactionsAuditTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 7: PAYMENT, GIFTS & SETTINGS ==================== -->
+      <section id="page-payment" class="admin-page hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-base font-extrabold text-slate-800">Payment Gateway, QR &amp; Bonus Configuration</h2>
+              <p class="text-xs text-slate-400">Any QR code or UPI ID saved here syncs to the website Deposit page via RTDB</p>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Payee / Merchant Name</label>
+                <input id="cfgPayeeName" type="text" value="YaarWin Official" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Merchant UPI ID (UPI-QR / Paytm)</label>
+                <input id="cfgMerchantUpi" type="text" value="yaarwin.pay@okicici" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Upload QR Code Image (Synced to Deposit Page)</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <label class="cursor-pointer bg-emerald-50 hover:bg-emerald-100 text-[#0b8a49] border border-emerald-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+                    📷 Choose QR Image
+                    <input id="cfgQrFileInput" type="file" accept="image/*" onchange="handleAdminQrFileUpload(event)" class="hidden" />
+                  </label>
+                  <button type="button" onclick="clearAdminQrImage()" class="bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-bold px-3 py-2 rounded-xl transition">
+                    Clear QR Image
+                  </button>
+                </div>
+                <input id="cfgQrImageUrl" type="text" oninput="updateAdminQrPreview()" placeholder="Or paste QR image URL / base64 here..." class="mt-2 w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+              </div>
+
+              <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-center gap-3.5">
+                <div id="adminQrPreviewBox" class="w-20 h-20 rounded-xl bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[10px] font-bold text-slate-400 text-center p-1">
+                  Auto UPI QR
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-slate-800">Active Deposit QR Preview</p>
+                  <p id="adminQrPreviewHint" class="text-[11px] text-slate-500 mt-0.5 break-words">
+                    No custom QR image set — website will generate QR from Merchant UPI ID.
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">USDT Wallet Address (BEP20 / TRC20)</label>
+                <input id="cfgUsdtAddress" type="text" value="TX9kL8pQ2mR7vN4wZ8xY3cB6jF1dH5eG9a" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+              </div>
+
+              <div class="grid grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Deposit Bonus (%)</label>
+                  <input id="cfgBonusPercent" type="number" min="0" step="0.5" value="3" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Referral Comm (%)</label>
+                  <input id="cfgReferralPercent" type="number" min="0" max="50" step="0.5" value="5" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-600 mb-1">Min Withdraw (₹)</label>
+                  <input id="cfgMinWithdraw" type="number" value="110" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+                </div>
+              </div>
+            </div>
+
+            <button onclick="savePaymentConfig()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#12c269] to-[#0ea85b] text-white font-extrabold text-xs sm:text-sm shadow-md shadow-emerald-500/20 active:scale-[0.99] transition">
+              Save &amp; Push QR / Commission to Website
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-base font-extrabold text-slate-800">Mysterious Gift Code Manager</h2>
+              <p class="text-xs text-slate-400">Create promo codes — users claim 1 time each inside their Account page</p>
+            </div>
+
+            <div class="space-y-2.5 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+              <div class="grid grid-cols-3 gap-2">
+                <input id="newGiftCodeInput" type="text" placeholder="CODE (WIN500)" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold uppercase text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269]" />
+                <input id="newGiftAmtInput" type="number" placeholder="₹ Amount" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269]" />
+                <input id="newGiftTotalInput" type="number" placeholder="Max Uses (200)" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-extrabold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269]" />
+              </div>
+              <button onclick="createGiftCode()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs transition">
+                + Create Active Gift Code
+              </button>
+            </div>
+
+            <div id="giftCodesList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- Force Website Update & Admin Access Manager -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-800">Force Website Update</h2>
+                <p class="text-xs text-slate-400">Online users ke screen par banner dikha kar instant reload karwayein</p>
+              </div>
+              <span id="liveBuildVersionLabel" class="bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black px-2 py-1 rounded-lg shrink-0">v--</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">New Build Version</label>
+                <input id="forceUpdateVersionInput" type="text" placeholder="e.g. 2026.12.25.2" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Update Note (Shown on user banner)</label>
+                <input id="forceUpdateNoteInput" type="text" placeholder="e.g. New Gift Codes & VIP rewards live!" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+              </div>
+              <button onclick="pushForceWebsiteUpdate()" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-105 text-white font-extrabold text-xs sm:text-sm shadow-sm transition">
+                🚀 Push Force Update to All Users
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-base font-extrabold text-slate-800">Admin Access Manager</h2>
+              <p class="text-xs text-slate-400">Manage Firebase UIDs authorized under <code class="font-mono">yaarwin/admins</code></p>
+            </div>
+
+            <div class="space-y-2 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+              <input id="newAdminUidInput" type="text" placeholder="Firebase Auth UID" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-mono font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269]" />
+              <div class="grid grid-cols-3 gap-2">
+                <input id="newAdminEmailInput" type="email" placeholder="Email (optional)" class="col-span-2 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269]" />
+                <select id="newAdminRoleSelect" class="bg-white border border-slate-200 rounded-xl px-2 py-2 text-xs font-bold text-slate-700 focus:outline-none focus:border-[#12c269]">
+                  <option value="admin">Admin</option>
+                  <option value="super_admin">Super</option>
+                </select>
+              </div>
+              <button onclick="addAdminUser()" class="w-full py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+                + Add Authorized Admin
+              </button>
+            </div>
+
+            <div id="adminListContainer" class="space-y-2 max-h-[200px] overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <!-- ==================== APK UPLOAD & GITHUB PAGES MANAGER ==================== -->
+        <div id="apkManagerCard" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-800">📱 Android APK Upload &amp; GitHub Pages Manager</h2>
+              <p class="text-xs text-slate-400">Yahan se APK link, version &amp; release notes set karein — <code class="font-mono">yaarwin-apk-download.html</code> aur Website par live update hoga</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span id="adminApkDownloadCountPill" class="bg-emerald-50 text-[#0b8a49] border border-emerald-200 text-[11px] font-black px-2.5 py-1 rounded-lg">0 Downloads</span>
+              <button type="button" onclick="resetApkDownloadCounter()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">Reset Count</button>
+            </div>
+          </div>
+
+          <!-- GitHub Upload Helper -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="text-xs font-extrabold text-slate-800">Quick GitHub APK Link Builder</p>
+              <span class="text-[10px] font-bold bg-sky-100 text-sky-700 px-2 py-0.5 rounded">User: akkubhai0111989-wq</span>
+            </div>
+            <p class="text-[11px] text-slate-500 leading-relaxed">
+              1) GitHub repo me apna <code class="font-mono">.apk</code> file upload karein (25 MB se chhota ho to direct repo me, bada ho to <strong>GitHub Releases</strong> me — 2 GB tak free).<br/>
+              2) Niche repo name, filename &amp; tag daal kar 1-click link bana lein:
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input id="ghApkRepoInput" type="text" placeholder="Repo name (e.g. yaarwin-app)" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#12c269]" />
+              <input id="ghApkFileInput" type="text" value="YaarWin.apk" placeholder="APK filename (YaarWin.apk)" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#12c269]" />
+              <input id="ghApkTagInput" type="text" placeholder="Release tag (e.g. v1.0.0)" class="bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#12c269]" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="buildGithubApkLink('pages')" class="bg-white hover:bg-emerald-50 text-[#0b8a49] border border-emerald-200 text-xs font-extrabold px-3 py-1.5 rounded-xl transition">
+                Use GitHub Pages File Link
+              </button>
+              <button type="button" onclick="buildGithubApkLink('release')" class="bg-white hover:bg-sky-50 text-sky-700 border border-sky-200 text-xs font-extrabold px-3 py-1.5 rounded-xl transition">
+                Use GitHub Release Link
+              </button>
+            </div>
+          </div>
+
+          <!-- APK Metadata Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">App Name</label>
+              <input id="apkAppNameInput" type="text" value="YaarWin Official App" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Version</label>
+              <input id="apkVersionInput" type="text" value="v1.0.0" placeholder="v1.0.0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">File Size</label>
+              <input id="apkFileSizeInput" type="text" value="18.4 MB" placeholder="e.g. 18.4 MB" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Min Android</label>
+              <input id="apkMinAndroidInput" type="text" value="7.0+" placeholder="7.0+" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Direct APK Download URL</label>
+              <input id="apkDownloadUrlInput" type="text" placeholder="https://github.com/akkubhai0111989-wq/.../YaarWin.apk ya ./YaarWin.apk" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Website URL (Open Web button)</label>
+              <input id="apkWebUrlInput" type="text" value="https://akkubhai0111989-wq.github.io/" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Release Notes / What's New</label>
+            <textarea id="apkReleaseNotesInput" rows="3" placeholder="• Faster login & live wallet sync&#10;• Daily Check-in & Gift Code Redeem" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label class="flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer select-none">
+              <input id="apkEnabledToggle" type="checkbox" checked class="w-4 h-4 accent-[#12c269] rounded" />
+              <span>Enable APK Download Button (Live)</span>
+            </label>
+            <button type="button" onclick="saveApkConfig()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-[#12c269] to-[#0ea85b] hover:brightness-105 text-white font-extrabold text-xs sm:text-sm shadow-md shadow-emerald-500/20 active:scale-[0.99] transition">
+              Publish APK to Download Page
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== EDIT WALLET MODAL ==================== -->
+  <div id="editWalletModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-800">Edit Player Wallet</h3>
+          <p id="editModalUserLabel" class="text-xs text-[#12c269] font-bold">UID • Username</p>
+        </div>
+        <button onclick="closeEditWalletModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Main Wallet Balance (₹)</label>
+          <input id="editMainWalletInput" type="number" step="0.01" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269]" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Safe Vault Balance (₹)</label>
+          <input id="editSafeVaultInput" type="number" step="0.01" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-slate-800 focus:outline-none focus:border-[#12c269]" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" onclick="quickAdjustEditWallet(100)" class="py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0b8a49] border border-emerald-200 font-extrabold text-[11px]">+₹100</button>
+        <button type="button" onclick="quickAdjustEditWallet(500)" class="py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0b8a49] border border-emerald-200 font-extrabold text-[11px]">+₹500</button>
+        <button type="button" onclick="quickAdjustEditWallet(-100)" class="py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-extrabold text-[11px]">-₹100</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeEditWalletModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-600 font-bold text-xs">Cancel</button>
+        <button onclick="saveEditedWallet()" class="py-2.5 rounded-xl bg-[#12c269] text-white font-extrabold text-xs shadow-sm">Update Balance</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE USER CONFIRM MODAL ==================== -->
+  <div id="deleteUserConfirmModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-rose-600">Delete User Permanently?</h3>
+          <p id="deleteModalUserLabel" class="text-xs font-bold text-slate-600 mt-0.5">UID • Username</p>
+        </div>
+        <button onclick="closeDeleteUserModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 text-xs text-rose-800 leading-relaxed">
+        Is user ka <strong>profile, wallet, bets, transactions</strong> aur <strong>referral code</strong> Firebase RTDB se permanently delete ho jayega. Ye action undo nahi hoga.
+      </div>
+
+      <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+        <input id="deleteUserFinanceCheck" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded" />
+        <span>Is user ke deposits aur withdrawals queue records bhi delete karein</span>
+      </label>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeDeleteUserModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancel</button>
+        <button id="confirmDeleteUserBtn" onclick="confirmDeleteUser()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-sm">Yes, Delete User</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DEPOSIT & WITHDRAWAL RESET MODAL ==================== -->
+  <div id="resetFinanceModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-rose-600">Reset Deposit &amp; Withdrawal Data</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Kya reset karna hai wo niche select karein</p>
+        </div>
+        <button onclick="closeResetFinanceModal()" class="w-7 h-7 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center text-xs">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="resetFinanceScope" value="both" checked class="w-4 h-4 accent-rose-600" />
+            <span>
+              <span class="block text-xs font-extrabold text-slate-800">Both Deposits &amp; Withdrawals</span>
+              <span class="block text-[11px] text-slate-400">Dono queues aur user D/W history clear hogi</span>
+            </span>
+          </span>
+          <span id="resetCountBoth" class="text-[11px] font-black text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md">0</span>
+        </label>
+
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="resetFinanceScope" value="deposits" class="w-4 h-4 accent-rose-600" />
+            <span>
+              <span class="block text-xs font-extrabold text-slate-800">Deposits Only</span>
+              <span class="block text-[11px] text-slate-400">Sirf deposit queue &amp; history clear hogi</span>
+            </span>
+          </span>
+          <span id="resetCountDeposits" class="text-[11px] font-black text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">0</span>
+        </label>
+
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl border border-slate-200 cursor-pointer hover:bg-slate-50">
+          <span class="flex items-center gap-2.5">
+            <input type="radio" name="resetFinanceScope" value="withdrawals" class="w-4 h-4 accent-rose-600" />
+            <span>
+              <span class="block text-xs font-extrabold text-slate-800">Withdrawals Only</span>
+              <span class="block text-[11px] text-slate-400">Sirf withdrawal queue &amp; history clear hogi</span>
+            </span>
+          </span>
+          <span id="resetCountWithdrawals" class="text-[11px] font-black text-slate-700 bg-slate-100 px-2 py-0.5 rounded-md">0</span>
+        </label>
+      </div>
+
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed">
+        <strong>Note:</strong> Users ke current wallet balance aur safe vault safe rahenge — sirf selected deposit/withdrawal records aur dashboard totals reset honge.
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="closeResetFinanceModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Cancel</button>
+        <button id="confirmResetFinanceBtn" onclick="confirmResetFinance()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs shadow-sm">Confirm Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="adminToast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-[#2ee585]"></span>
+    <span id="adminToastMsg">Updated successfully</span>
+  </div>
+
+  <!-- ==================== FIREBASE REALTIME DATABASE & AUTH MODULE (v13.4.0) ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      get,
+      update,
+      remove,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      signInWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyC4lTNsBfftccdYLkIk0g80ouv6v79s0VA",
+      authDomain: "wingo-c59df.firebaseapp.com",
+      databaseURL: "https://wingo-c59df-default-rtdb.firebaseio.com",
+      projectId: "wingo-c59df",
+      storageBucket: "wingo-c59df.firebasestorage.app",
+      messagingSenderId: "532600052345",
+      appId: "1:532600052345:web:648dc960e3c2baed7052a8",
+      measurementId: "G-1534PJ04F4"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try {
+      getAnalytics(app);
+    } catch (e) {
+      console.warn("Analytics skipped:", e);
+    }
+    const db = getDatabase(app);
+    const auth = getAuth(app);
+
+    const connectedRef = ref(db, ".info/connected");
+    const liveStateRef = ref(db, "yaarwin/liveState");
+    const qrConfigRef = ref(db, "yaarwin/qrConfig");
+    const withdrawalsRef = ref(db, "yaarwin/withdrawals");
+    const depositsRef = ref(db, "yaarwin/deposits");
+    const usersRef = ref(db, "yaarwin/users");
+    const noticeRef = ref(db, "yaarwin/notice");
+    const legacyMsgRef = ref(db, "yaarwin/messages/latest");
+    const giftCodesRef = ref(db, "yaarwin/giftCodes");
+    const roundHistoryRef = ref(db, "yaarwin/roundHistory");
+    const userBetsRef = ref(db, "yaarwin/userBets");
+    const transactionsRef = ref(db, "yaarwin/transactions");
+    const buildMetaRef = ref(db, "yaarwin/buildMeta");
+    const apkConfigRef = ref(db, "yaarwin/apkConfig");
+    const adminsRef = ref(db, "yaarwin/admins");
+
+    let adminUnsubs = [];
+    let currentAdminUser = null;
+    window.currentAdminUid = "";
+
+    onValue(connectedRef, (snap) => {
+      const isConnected = snap.val() === true;
+      const badge = document.getElementById("rtdbSidebarStatus");
+      const footer = document.getElementById("rtdbFooterStatus");
+      if (isConnected) {
+        if (badge) {
+          badge.className = "inline-flex items-center gap-1 bg-emerald-50 text-[#12c269] border border-emerald-200 text-[9px] font-black px-1.5 py-0.5 rounded-full";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-[#12c269] live-pulse"></span> RTDB LIVE`;
+        }
+        if (footer) {
+          footer.className = "text-[10px] text-[#12c269] font-semibold truncate";
+          footer.textContent = "● Realtime DB Connected";
+        }
+      } else {
+        if (badge) {
+          badge.className = "inline-flex items-center gap-1 bg-rose-50 text-rose-600 border border-rose-200 text-[9px] font-black px-1.5 py-0.5 rounded-full";
+          badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> OFFLINE`;
+        }
+        if (footer) {
+          footer.className = "text-[10px] text-rose-500 font-semibold truncate";
+          footer.textContent = "● Realtime DB Disconnected";
+        }
+      }
+    });
+
+    function detachAdminRTDBListeners() {
+      adminUnsubs.forEach((fn) => {
+        try { if (typeof fn === "function") fn(); } catch (_) {}
+      });
+      adminUnsubs = [];
+    }
+
+    function attachAdminRTDBListeners() {
+      detachAdminRTDBListeners();
+
+      adminUnsubs.push(onValue(noticeRef, (snap) => {
+        const val = snap.val();
+        const text = typeof val === "string" ? val : (val && (val.message || val.text) ? String(val.message || val.text) : "");
+        if (text) {
+          const statusEl = document.getElementById("adminBroadcastStatus");
+          if (statusEl) statusEl.textContent = `Active Notice: ${text}`;
+        }
+      }));
+
+      adminUnsubs.push(onValue(giftCodesRef, (snap) => {
+        if (!snap.exists()) return;
+        const val = snap.val();
+        const arr = Array.isArray(val) ? val : Object.values(val);
+        if (typeof window.applyRemoteGiftCodesToAdmin === "function") {
+          window.applyRemoteGiftCodesToAdmin(arr);
+        }
+      }));
+
+      adminUnsubs.push(onValue(qrConfigRef, (snap) => {
+        const remoteQr = snap.val();
+        if (!remoteQr) return;
+        if (typeof window.applyRemoteQrConfigToAdmin === "function") {
+          window.applyRemoteQrConfigToAdmin(remoteQr);
+        }
+      }));
+
+      adminUnsubs.push(onValue(liveStateRef, (snap) => {
+        const remote = snap.val();
+        if (!remote) return;
+        localStorage.setItem("yaarwin_live_bridge_v1", JSON.stringify(remote));
+        if (remote.source !== "admin" && typeof window.applyBridgeStateToAdmin === "function") {
+          window.applyBridgeStateToAdmin(remote);
+        } else if (remote.source === "admin" && remote.betPools && typeof window.applyRemoteBetPoolsOnly === "function") {
+          window.applyRemoteBetPoolsOnly(remote.betPools);
+        }
+      }));
+
+      adminUnsubs.push(onValue(withdrawalsRef, (snap) => {
+        const val = snap.val() || {};
+        const list = Object.values(val).sort((a, b) => (b.rtdbSyncedAt || 0) - (a.rtdbSyncedAt || 0));
+        if (typeof window.mergeRealtimeWithdrawals === "function") {
+          window.mergeRealtimeWithdrawals(list);
+        }
+      }));
+
+      adminUnsubs.push(onValue(depositsRef, (snap) => {
+        const val = snap.val() || {};
+        const list = Object.values(val).sort((a, b) => (b.rtdbSyncedAt || 0) - (a.rtdbSyncedAt || 0));
+        if (typeof window.mergeRealtimeDeposits === "function") {
+          window.mergeRealtimeDeposits(list);
+        }
+      }));
+
+      adminUnsubs.push(onValue(usersRef, (snap) => {
+        const val = snap.val();
+        const list = val ? Object.values(val).filter(u => u && u.uid) : [];
+        if (typeof window.mergeRealtimeUsers === "function") {
+          window.mergeRealtimeUsers(list);
+        }
+      }));
+
+      adminUnsubs.push(onValue(roundHistoryRef, (snap) => {
+        const val = snap.val() || {};
+        const list = Object.values(val)
+          .filter(Boolean)
+          .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
+        if (typeof window.applyRemoteRoundHistory === "function") {
+          window.applyRemoteRoundHistory(list);
+        }
+      }));
+
+      adminUnsubs.push(onValue(userBetsRef, (snap) => {
+        const val = snap.val() || {};
+        if (typeof window.applyRemoteAllUserBets === "function") {
+          window.applyRemoteAllUserBets(val);
+        }
+      }));
+
+      adminUnsubs.push(onValue(transactionsRef, (snap) => {
+        const val = snap.val() || {};
+        if (typeof window.applyRemoteAllTransactions === "function") {
+          window.applyRemoteAllTransactions(val);
+        }
+      }));
+
+      adminUnsubs.push(onValue(buildMetaRef, (snap) => {
+        const meta = snap.val();
+        if (typeof window.applyRemoteBuildMeta === "function") {
+          window.applyRemoteBuildMeta(meta);
+        }
+      }));
+
+      adminUnsubs.push(onValue(apkConfigRef, (snap) => {
+        const cfg = snap.val();
+        if (typeof window.applyRemoteApkConfig === "function") {
+          window.applyRemoteApkConfig(cfg);
+        }
+      }));
+
+      adminUnsubs.push(onValue(adminsRef, (snap) => {
+        const val = snap.val() || {};
+        if (typeof window.applyRemoteAdminsList === "function") {
+          window.applyRemoteAdminsList(Object.values(val).filter(Boolean));
+        }
+      }));
+    }
+
+    // ---- Admin Auth Verification & Gate ----
+    function showAdminOverlayState(mode, opts = {}) {
+      const overlay = document.getElementById("adminAuthOverlay");
+      const loading = document.getElementById("adminAuthLoadingView");
+      const login = document.getElementById("adminAuthLoginView");
+      const denied = document.getElementById("adminAuthDeniedView");
+      if (!overlay) return;
+
+      if (mode === "unlocked") {
+        overlay.classList.add("hidden");
+        return;
+      }
+      overlay.classList.remove("hidden");
+      loading?.classList.toggle("hidden", mode !== "loading");
+      login?.classList.toggle("hidden", mode !== "login");
+      denied?.classList.toggle("hidden", mode !== "denied");
+
+      if (mode === "denied") {
+        const uidEl = document.getElementById("adminDeniedUid");
+        const claimWrap = document.getElementById("adminClaimSetupWrap");
+        const titleEl = document.getElementById("adminDeniedTitle");
+        const msgEl = document.getElementById("adminDeniedMsg");
+        if (uidEl) uidEl.textContent = opts.uid || "-";
+        if (claimWrap) claimWrap.classList.toggle("hidden", !opts.canClaimFirst);
+        if (titleEl) titleEl.textContent = opts.canClaimFirst ? "First-Time Admin Setup" : "Access Denied";
+        if (msgEl) msgEl.textContent = opts.message || "Is Firebase account ko Admin Panel ki permission nahi hai.";
+      }
+    }
+
+    async function verifyAndEnterAdmin(user) {
+      currentAdminUser = user;
+      window.currentAdminUid = user.uid;
+      showAdminOverlayState("loading");
+      try {
+        const myAdminSnap = await get(ref(db, `yaarwin/admins/${user.uid}`));
+        if (myAdminSnap.exists()) {
+          const info = myAdminSnap.val() || {};
+          const emailEl = document.getElementById("adminProfileEmail");
+          const roleEl = document.getElementById("adminRoleLabel");
+          if (emailEl) emailEl.textContent = user.email || info.email || user.uid.slice(0, 10);
+          if (roleEl) roleEl.textContent = info.role === "super_admin" ? "Super Admin" : "Admin";
+          showAdminOverlayState("unlocked");
+          attachAdminRTDBListeners();
+          return;
+        }
+        const allAdminsSnap = await get(adminsRef);
+        const isEmpty = !allAdminsSnap.exists() || !allAdminsSnap.val() || Object.keys(allAdminsSnap.val()).length === 0;
+        detachAdminRTDBListeners();
+        if (isEmpty) {
+          showAdminOverlayState("denied", {
+            uid: user.uid,
+            canClaimFirst: true,
+            message: "Database me abhi koi Admin configured nahi hai. Niche click karke is account ko Super Admin set karein."
+          });
+        } else {
+          showAdminOverlayState("denied", {
+            uid: user.uid,
+            canClaimFirst: false,
+            message: "Ye account authorized Admin list me nahi hai. Super Admin se apna UID add karwayein."
+          });
+        }
+      } catch (err) {
+        console.error("Admin auth check failed:", err);
+        showAdminOverlayState("denied", {
+          uid: user.uid,
+          canClaimFirst: false,
+          message: `Admin check fail hua (${err.code || err.message || "permission error"}). RTDB rules ya internet connection check karein.`
+        });
+      }
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        verifyAndEnterAdmin(user);
+      } else {
+        currentAdminUser = null;
+        window.currentAdminUid = "";
+        detachAdminRTDBListeners();
+        const emailEl = document.getElementById("adminProfileEmail");
+        if (emailEl) emailEl.textContent = "Not signed in";
+        showAdminOverlayState("login");
+      }
+    });
+
+    window.adminSignInWithEmail = async function (email, password) {
+      return signInWithEmailAndPassword(auth, email, password);
+    };
+
+    window.adminSignOut = async function () {
+      detachAdminRTDBListeners();
+      return signOut(auth);
+    };
+
+    window.claimFirstSuperAdmin = async function () {
+      if (!currentAdminUser) throw new Error("Pehle login karein.");
+      const allSnap = await get(adminsRef);
+      if (allSnap.exists() && allSnap.val() && Object.keys(allSnap.val()).length > 0) {
+        throw new Error("Super Admin pehle hi set ho chuka hai.");
+      }
+      await set(ref(db, `yaarwin/admins/${currentAdminUser.uid}`), {
+        uid: currentAdminUser.uid,
+        email: currentAdminUser.email || "",
+        role: "super_admin",
+        createdAt: Date.now()
+      });
+      await verifyAndEnterAdmin(currentAdminUser);
+    };
+
+    window.addAdminAccessToRTDB = async function (uid, email, role) {
+      if (!uid) throw new Error("Valid UID enter karein.");
+      await set(ref(db, `yaarwin/admins/${uid}`), {
+        uid,
+        email: email || "",
+        role: role || "admin",
+        createdAt: Date.now(),
+        addedBy: window.currentAdminUid || ""
+      });
+    };
+
+    window.removeAdminAccessFromRTDB = async function (uid) {
+      if (!uid) return;
+      await remove(ref(db, `yaarwin/admins/${uid}`));
+    };
+
+    window.pushForceUpdateToRTDB = async function (buildVersion, note) {
+      return set(buildMetaRef, {
+        buildVersion,
+        note: note || "",
+        updatedAt: Date.now(),
+        updatedBy: currentAdminUser?.email || window.currentAdminUid || "admin"
+      });
+    };
+
+    window.pushApkConfigToRTDB = async function (payload) {
+      return update(apkConfigRef, {
+        ...payload,
+        updatedAt: Date.now(),
+        updatedBy: currentAdminUser?.email || window.currentAdminUid || "admin"
+      });
+    };
+
+    window.resetApkDownloadCountInRTDB = async function () {
+      return update(apkConfigRef, {
+        downloadCount: 0,
+        updatedAt: Date.now()
+      });
+    };
+
+    window.pushNoticeToRTDB = function (noticeText) {
+      const ts = Date.now();
+      return Promise.all([
+        set(noticeRef, { message: noticeText, text: noticeText, updatedAt: ts }),
+        set(legacyMsgRef, { text: noticeText, message: noticeText, updatedAt: ts })
+      ]).catch((err) => console.error("Admin RTDB notice error:", err));
+    };
+
+    window.pushGiftCodesToRTDB = function (codes) {
+      return set(giftCodesRef, Array.isArray(codes) ? codes : []).catch((err) =>
+        console.error("Admin RTDB giftCodes error:", err)
+      );
+    };
+
+    window.pushQrConfigToRTDB = function (qrPayload) {
+      if (!qrPayload) return;
+      return update(qrConfigRef, {
+        ...qrPayload,
+        source: "admin",
+        updatedAt: Date.now()
+      }).catch((err) => console.error("Admin RTDB QR push error:", err));
+    };
+
+    window.pushAdminStateToRTDB = function (stateObj) {
+      if (!stateObj) return;
+      const patch = {
+        version: 1,
+        source: "admin",
+        updatedAt: Date.now(),
+        reason: stateObj.reason || "Admin Sync",
+        locks: stateObj.locks,
+        config: stateObj.config,
+        qrConfig: stateObj.qrConfig,
+        giftCodes: stateObj.giftCodes,
+      };
+      if (stateObj.betPools && stateObj.includeBetPools) {
+        patch.betPools = stateObj.betPools;
+      }
+      update(liveStateRef, patch).catch((err) => console.error("Admin RTDB state push error:", err));
+    };
+
+    window.pushUserUpdateToRTDB = function (userObj) {
+      if (!userObj || !userObj.uid) return Promise.resolve();
+      const ts = Date.now();
+      const mainVal = +Number(userObj.mainWallet ?? 0).toFixed(2);
+      const safeVal = +Number(userObj.safeVault ?? 0).toFixed(2);
+      const statusVal = userObj.status || "Active";
+      const vipVal = userObj.vip || "VIP0";
+      const patch = {
+        uid: userObj.uid,
+        mainWallet: mainVal,
+        safeVault: safeVal,
+        status: statusVal,
+        vip: vipVal,
+        rtdbSyncedAt: ts
+      };
+      if (userObj.totalDeposited !== undefined) patch.totalDeposited = Number(userObj.totalDeposited || 0);
+      if (userObj.referralEarned !== undefined) patch.referralEarned = Number(userObj.referralEarned || 0);
+      return Promise.all([
+        update(ref(db, `yaarwin/users/${userObj.uid}`), patch),
+        update(liveStateRef, {
+          source: "admin",
+          updatedAt: ts,
+          walletSignal: {
+            uid: userObj.uid,
+            mainWallet: mainVal,
+            safeVault: safeVal,
+            status: statusVal,
+            vip: vipVal,
+            at: ts
+          }
+        })
+      ]).catch((err) => {
+        console.error("Admin RTDB user update error:", err);
+        throw err;
+      });
+    };
+
+    window.creditReferralCommissionInRTDB = async function (depositorUid, orderId, baseAmt, commissionPct) {
+      if (!depositorUid || !baseAmt || !commissionPct || commissionPct <= 0) return null;
+      const depSnap = await get(ref(db, `yaarwin/users/${depositorUid}`));
+      if (!depSnap.exists()) return null;
+      const depUser = depSnap.val() || {};
+      const referrerUid = depUser.referredBy;
+      if (!referrerUid || referrerUid === depositorUid) return null;
+
+      const refSnap = await get(ref(db, `yaarwin/users/${referrerUid}`));
+      if (!refSnap.exists()) return null;
+      const refUser = refSnap.val() || {};
+      const bonus = +((Number(baseAmt) * Number(commissionPct)) / 100).toFixed(2);
+      if (bonus <= 0) return null;
+
+      const nextWallet = +(Number(refUser.mainWallet || 0) + bonus).toFixed(2);
+      const nextEarned = +(Number(refUser.referralEarned || 0) + bonus).toFixed(2);
+
+      const refTs = Date.now();
+      await Promise.all([
+        update(ref(db, `yaarwin/users/${referrerUid}`), {
+          mainWallet: nextWallet,
+          referralEarned: nextEarned,
+          rtdbSyncedAt: refTs
+        }),
+        update(liveStateRef, {
+          source: "admin",
+          updatedAt: refTs,
+          walletSignal: {
+            uid: referrerUid,
+            mainWallet: nextWallet,
+            safeVault: Number(refUser.safeVault || 0),
+            referralEarned: nextEarned,
+            status: refUser.status || "Active",
+            vip: refUser.vip || "VIP0",
+            at: refTs
+          }
+        })
+      ]);
+
+      const txSnap = await get(ref(db, `yaarwin/transactions/${referrerUid}`));
+      const existingTx = txSnap.exists() ? (Array.isArray(txSnap.val()) ? txSnap.val() : Object.values(txSnap.val())) : [];
+      existingTx.unshift({
+        title: `Referral Commission (${commissionPct}%)`,
+        amount: `+₹${bonus.toFixed(2)}`,
+        type: "credit",
+        time: new Date().toLocaleTimeString(),
+        orderId
+      });
+      await set(ref(db, `yaarwin/transactions/${referrerUid}`), existingTx.slice(0, 100));
+      await update(ref(db, `yaarwin/deposits/${orderId}`), {
+        referralRewarded: true,
+        referralBonus: bonus,
+        referredBy: referrerUid
+      });
+      return { referrerUid, bonus };
+    };
+
+    window.pushWithdrawalUpdateToRTDB = function (withdrawId, newStatus) {
+      if (!withdrawId) return;
+      update(ref(db, `yaarwin/withdrawals/${withdrawId}`), {
+        status: newStatus,
+        processedAt: Date.now(),
+        rtdbSyncedAt: Date.now()
+      }).catch((err) => console.error("Admin RTDB withdrawal status error:", err));
+    };
+
+    window.pushDepositUpdateToRTDB = function (orderId, newStatus) {
+      if (!orderId) return;
+      update(ref(db, `yaarwin/deposits/${orderId}`), {
+        status: newStatus,
+        processedAt: Date.now(),
+        rtdbSyncedAt: Date.now()
+      }).catch((err) => console.error("Admin RTDB deposit status error:", err));
+    };
+
+    window.deleteUserFromRTDB = async function (uid, referralCode, includeFinanceLogs) {
+      if (!uid) throw new Error("Invalid UID.");
+      const tasks = [
+        remove(ref(db, `yaarwin/users/${uid}`)),
+        remove(ref(db, `yaarwin/userBets/${uid}`)),
+        remove(ref(db, `yaarwin/transactions/${uid}`)),
+        remove(ref(db, `yaarwin/userDeposits/${uid}`)),
+        remove(ref(db, `yaarwin/userWithdrawals/${uid}`))
+      ];
+      if (referralCode) {
+        tasks.push(remove(ref(db, `yaarwin/referralCodes/${referralCode}`)));
+      }
+      if (includeFinanceLogs) {
+        const [depSnap, wdSnap] = await Promise.all([get(depositsRef), get(withdrawalsRef)]);
+        const depObj = depSnap.exists() ? depSnap.val() || {} : {};
+        const wdObj = wdSnap.exists() ? wdSnap.val() || {} : {};
+        Object.keys(depObj).forEach((k) => {
+          if (depObj[k] && depObj[k].uid === uid) {
+            tasks.push(remove(ref(db, `yaarwin/deposits/${k}`)));
+          }
+        });
+        Object.keys(wdObj).forEach((k) => {
+          if (wdObj[k] && wdObj[k].uid === uid) {
+            tasks.push(remove(ref(db, `yaarwin/withdrawals/${k}`)));
+          }
+        });
+      }
+      await Promise.all(tasks);
+    };
+
+    window.resetDepositsAndWithdrawalsInRTDB = async function (scope) {
+      const mode = scope || "both";
+      const tasks = [];
+      if (mode === "both" || mode === "deposits") {
+        tasks.push(remove(depositsRef));
+        tasks.push(remove(ref(db, "yaarwin/userDeposits")));
+      }
+      if (mode === "both" || mode === "withdrawals") {
+        tasks.push(remove(withdrawalsRef));
+        tasks.push(remove(ref(db, "yaarwin/userWithdrawals")));
+      }
+      const ts = Date.now();
+      tasks.push(update(liveStateRef, {
+        source: "admin",
+        updatedAt: ts,
+        reason: `Finance Reset (${mode})`,
+        lastFinanceReset: { scope: mode, at: ts }
+      }));
+      await Promise.all(tasks);
+    };
+  </script>
+
+  <script>
+    // ==================== REAL-TIME ZERO-DUMMY STATE ====================
+    const YAARWIN_SYNC_KEY = 'yaarwin_live_bridge_v1';
+    const YAARWIN_CHANNEL_NAME = 'yaarwin_admin_user_channel_v1';
+    let yaarwinChannel = null;
+    try {
+      if ('BroadcastChannel' in window) {
+        yaarwinChannel = new BroadcastChannel(YAARWIN_CHANNEL_NAME);
+      }
+    } catch (_) {}
+
+    const pageTitles = {
+      dashboard: 'Dashboard Overview',
+      wingo: 'WinGo Controller',
+      users: 'Users & Wallets',
+      deposits: 'Deposits',
+      withdrawals: 'Withdrawals',
+      history: 'History & Audit',
+      payment: 'Payment & Settings',
+    };
+
+    let selectedCtrlMode = 'WinGo 30sec';
+    const wingoModes = {
+      'WinGo 30sec': { duration: 30, remaining: 19, period: 20261204100050825n, lockedNumber: null, lockedSize: null },
+      'WinGo 1Min': { duration: 60, remaining: 42, period: 20261204100010425n, lockedNumber: null, lockedSize: null },
+      'WinGo 3Min': { duration: 180, remaining: 125, period: 20261204100020118n, lockedNumber: null, lockedSize: null },
+      'WinGo 5Min': { duration: 300, remaining: 215, period: 20261204100030064n, lockedNumber: null, lockedSize: null },
+    };
+
+    let betPools = {
+      green: 0,
+      red: 0,
+      violet: 0,
+      big: 0,
+      small: 0,
+      numbers: { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0, 9: 0 },
+    };
+
+    const numberMetaMap = [
+      { num: 0, label: 'Red+Violet', badgeClass: 'bg-gradient-to-r from-rose-500 to-purple-600 text-white' },
+      { num: 1, label: 'Green • Small', badgeClass: 'bg-[#12c269] text-white' },
+      { num: 2, label: 'Red • Small', badgeClass: 'bg-rose-500 text-white' },
+      { num: 3, label: 'Green • Small', badgeClass: 'bg-[#12c269] text-white' },
+      { num: 4, label: 'Red • Small', badgeClass: 'bg-rose-500 text-white' },
+      { num: 5, label: 'Green+Violet', badgeClass: 'bg-gradient-to-r from-[#12c269] to-purple-600 text-white' },
+      { num: 6, label: 'Red • Big', badgeClass: 'bg-rose-500 text-white' },
+      { num: 7, label: 'Green • Big', badgeClass: 'bg-[#12c269] text-white' },
+      { num: 8, label: 'Red • Big', badgeClass: 'bg-rose-500 text-white' },
+      { num: 9, label: 'Green • Big', badgeClass: 'bg-[#12c269] text-white' },
+    ];
+
+    let registeredUsers = [];
+    let editingUserUid = null;
+
+    let depositQueue = [];
+    let withdrawalQueue = [];
+
+    let paymentConfig = {
+      payeeName: 'YaarWin Official',
+      merchantUpi: 'yaarwin.pay@okicici',
+      usdtAddress: 'TX9kL8pQ2mR7vN4wZ8xY3cB6jF1dH5eG9a',
+      bonusPercent: 3,
+      referralPercent: 5,
+      minWithdraw: 110,
+      qrImageUrl: '',
+    };
+
+    let giftCodes = [
+      { code: 'YAARWIN888', amount: 28, used: 0, total: 500 },
+    ];
+
+    // ---- Sound Alerts State ----
+    const SOUND_PREF_KEY = 'yaarwin_admin_sound_alert_on';
+    let adminSoundAlertOn = localStorage.getItem(SOUND_PREF_KEY) !== '0';
+    let initialDepositsLoaded = false;
+    let initialWithdrawalsLoaded = false;
+    const seenPendingDepositIds = new Set();
+    const seenPendingWithdrawIds = new Set();
+
+    // ---- History & Audit State ----
+    let activeHistoryTab = 'rounds';
+    let roundHistoryList = [];
+    let allUserBetsFlat = [];
+    let allTransactionsFlat = [];
+    let adminsList = [];
+    let currentBuildMeta = null;
+
+    function recalculateDashboardStats() {
+      const activeUsersCount = registeredUsers.filter(u => u.status !== 'Suspended').length;
+      const loggedInCount = registeredUsers.length;
+
+      const activeDeposits = depositQueue.filter(d => d.status !== 'Rejected');
+      const totalDeposits = activeDeposits.reduce(
+        (sum, d) => sum + Number(d.baseAmt ?? d.amount ?? d.creditAmt ?? 0),
+        0
+      );
+
+      const activeWithdrawals = withdrawalQueue.filter(w => w.status !== 'Refunded' && w.status !== 'Rejected');
+      const totalWithdrawals = activeWithdrawals.reduce(
+        (sum, w) => sum + Number(w.amount || 0),
+        0
+      );
+
+      const netProfit = +(totalDeposits - totalWithdrawals).toFixed(2);
+      const marginPct = totalDeposits > 0 ? ((netProfit / totalDeposits) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('statActivePlayers').textContent = String(activeUsersCount);
+      document.getElementById('dashRegUsersCount').textContent = `${loggedInCount} Logged In`;
+
+      document.getElementById('statTodayDeposit').textContent = formatINR(totalDeposits);
+      document.getElementById('statDepositMeta').textContent = `${activeDeposits.length} Deposits`;
+
+      document.getElementById('statTodayWithdrawal').textContent = formatINR(totalWithdrawals);
+      document.getElementById('statWithdrawMeta').textContent = `${activeWithdrawals.length} Withdrawals`;
+
+      document.getElementById('statNetProfit').textContent = formatINR(netProfit);
+      document.getElementById('statProfitMargin').textContent = `${marginPct}% Margin`;
+    }
+
+    function getNumberBetExposureList() {
+      return numberMetaMap.map(m => ({
+        ...m,
+        amount: Number(betPools.numbers?.[m.num] ?? 0),
+      }));
+    }
+
+    function renderBetPoolsUI() {
+      document.getElementById('poolGreenAmt').textContent = formatINR(betPools.green || 0);
+      document.getElementById('poolRedAmt').textContent = formatINR(betPools.red || 0);
+      document.getElementById('poolVioletAmt').textContent = formatINR(betPools.violet || 0);
+      document.getElementById('poolBigAmt').textContent = '₹' + Number(betPools.big || 0).toLocaleString('en-IN');
+      document.getElementById('poolSmallAmt').textContent = '₹' + Number(betPools.small || 0).toLocaleString('en-IN');
+    }
+
+    function readBridgeState() {
+      try {
+        const raw = localStorage.getItem(YAARWIN_SYNC_KEY);
+        return raw ? JSON.parse(raw) : null;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function publishAdminBridgeState(reasonTag, options = {}) {
+      const locksObj = {};
+      Object.keys(wingoModes).forEach(k => {
+        locksObj[k] = {
+          lockedNumber: wingoModes[k].lockedNumber,
+          lockedSize: wingoModes[k].lockedSize,
+        };
+      });
+
+      const cur = readBridgeState() || {};
+      const nextState = {
+        ...cur,
+        version: 1,
+        updatedAt: Date.now(),
+        source: 'admin',
+        reason: reasonTag || 'Admin Sync',
+        locks: locksObj,
+        betPools,
+        users: registeredUsers,
+        deposits: depositQueue,
+        withdrawals: withdrawalQueue,
+        config: paymentConfig,
+        qrConfig: {
+          payeeName: paymentConfig.payeeName,
+          upiId: paymentConfig.merchantUpi,
+          usdtAddress: paymentConfig.usdtAddress,
+          bonusPercent: paymentConfig.bonusPercent,
+          referralPercent: paymentConfig.referralPercent ?? 5,
+          minWithdraw: paymentConfig.minWithdraw,
+          qrImageUrl: paymentConfig.qrImageUrl || '',
+        },
+        giftCodes,
+        includeBetPools: Boolean(options.includeBetPools),
+      };
+
+      try {
+        localStorage.setItem(YAARWIN_SYNC_KEY, JSON.stringify(nextState));
+        if (yaarwinChannel) {
+          yaarwinChannel.postMessage({ type: 'SYNC_STATE', state: nextState });
+        }
+        if (typeof window.pushAdminStateToRTDB === 'function') {
+          window.pushAdminStateToRTDB(nextState);
+        }
+      } catch (_) {}
+    }
+
+    function computeVipLevelFromTurnover(turnover) {
+      if (turnover >= 50000) return 'VIP5';
+      if (turnover >= 15000) return 'VIP4';
+      if (turnover >= 5000) return 'VIP3';
+      if (turnover >= 2000) return 'VIP2';
+      if (turnover >= 500) return 'VIP1';
+      return 'VIP0';
+    }
+
+    window.applyRemoteBetPoolsOnly = function (pools) {
+      if (!pools) return;
+      betPools = {
+        green: Number(pools.green ?? 0),
+        red: Number(pools.red ?? 0),
+        violet: Number(pools.violet ?? 0),
+        big: Number(pools.big ?? 0),
+        small: Number(pools.small ?? 0),
+        numbers: { ...betPools.numbers, ...(pools.numbers || {}) },
+      };
+      renderBetPoolsUI();
+      renderNumberLockGrid();
+    };
+
+    window.applyRemoteGiftCodesToAdmin = function (codes) {
+      if (!Array.isArray(codes)) return;
+      giftCodes = codes;
+      renderGiftCodesList();
+    };
+
+    window.mergeRealtimeUsers = function (list) {
+      if (!Array.isArray(list)) return;
+      const realUsers = list.filter(u => u && u.uid && (u.email || u.username || u.name || u.loggedIn !== false));
+      registeredUsers = realUsers.map(u => {
+        const displayName = u.name || u.username || (u.email ? String(u.email).split('@')[0] : String(u.uid).slice(0, 8).toUpperCase());
+        return {
+          uid: String(u.uid),
+          username: String(displayName),
+          email: u.email ? String(u.email) : '',
+          phone: u.phone ? String(u.phone) : '',
+          vip: u.vip || 'VIP0',
+          mainWallet: Number(u.mainWallet ?? 0),
+          safeVault: Number(u.safeVault ?? 0),
+          status: u.status || 'Active',
+          referralCode: u.referralCode || '',
+          referredBy: u.referredBy || '',
+          inviteCount: Number(u.inviteCount || 0),
+          referralEarned: Number(u.referralEarned || 0),
+          totalDeposited: Number(u.totalDeposited || 0),
+          totalBet: Number(u.totalBet || 0),
+          checkIn: u.checkIn || { lastDate: '', streak: 0, totalBonus: 0 },
+        };
+      });
+      renderUsersTable();
+      recalculateDashboardStats();
+    };
+
+    window.mergeRealtimeWithdrawals = function (list) {
+      if (!Array.isArray(list)) return;
+      const map = new Map();
+      list.forEach(w => { if (w && w.withdrawId) map.set(w.withdrawId, w); });
+      withdrawalQueue = Array.from(map.values()).sort((a, b) => (b.rtdbSyncedAt || 0) - (a.rtdbSyncedAt || 0));
+
+      const newPending = [];
+      withdrawalQueue.forEach(w => {
+        if (w.status === 'Pending' && !seenPendingWithdrawIds.has(w.withdrawId)) {
+          seenPendingWithdrawIds.add(w.withdrawId);
+          if (initialWithdrawalsLoaded) newPending.push(w);
+        }
+      });
+      initialWithdrawalsLoaded = true;
+      if (newPending.length > 0) {
+        playAdminAlertChime('withdraw');
+        showToast(`🔔 New Withdrawal Request: ₹${Number(newPending[0].amount || 0).toFixed(0)} (${newPending[0].withdrawId})`);
+      }
+
+      renderWithdrawalsTable();
+      recalculateDashboardStats();
+      renderAuditProfitKPIs();
+    };
+
+    window.mergeRealtimeDeposits = function (list) {
+      if (!Array.isArray(list)) return;
+      const map = new Map();
+      list.forEach(d => { if (d && d.orderId) map.set(d.orderId, d); });
+      depositQueue = Array.from(map.values()).sort((a, b) => (b.rtdbSyncedAt || 0) - (a.rtdbSyncedAt || 0));
+
+      const newPending = [];
+      depositQueue.forEach(d => {
+        if (d.status === 'Pending' && !seenPendingDepositIds.has(d.orderId)) {
+          seenPendingDepositIds.add(d.orderId);
+          if (initialDepositsLoaded) newPending.push(d);
+        }
+      });
+      initialDepositsLoaded = true;
+      if (newPending.length > 0) {
+        playAdminAlertChime('deposit');
+        const amt = Number(newPending[0].baseAmt ?? newPending[0].amount ?? 0);
+        showToast(`🔔 New Deposit Request: ₹${amt.toFixed(0)} (${newPending[0].orderId})`);
+      }
+
+      renderDepositsTable();
+      recalculateDashboardStats();
+      renderAuditProfitKPIs();
+    };
+
+    window.applyRemoteQrConfigToAdmin = function (cfg) {
+      if (!cfg) return;
+      paymentConfig = {
+        ...paymentConfig,
+        payeeName: cfg.payeeName || paymentConfig.payeeName,
+        merchantUpi: cfg.upiId || cfg.merchantUpi || paymentConfig.merchantUpi,
+        usdtAddress: cfg.usdtAddress || paymentConfig.usdtAddress,
+        bonusPercent: cfg.bonusPercent !== undefined ? Number(cfg.bonusPercent) : paymentConfig.bonusPercent,
+        referralPercent: cfg.referralPercent !== undefined ? Number(cfg.referralPercent) : paymentConfig.referralPercent,
+        minWithdraw: cfg.minWithdraw !== undefined ? Number(cfg.minWithdraw) : paymentConfig.minWithdraw,
+        qrImageUrl: cfg.qrImageUrl !== undefined ? (cfg.qrImageUrl || '') : paymentConfig.qrImageUrl,
+      };
+      syncPaymentInputsFromConfig();
+    };
+
+    window.applyRemoteRoundHistory = function (list) {
+      roundHistoryList = Array.isArray(list) ? list : [];
+      renderHistoryAuditView();
+    };
+
+    window.applyRemoteAllUserBets = function (betsMap) {
+      const flat = [];
+      Object.keys(betsMap || {}).forEach(uid => {
+        const val = betsMap[uid];
+        const items = Array.isArray(val) ? val : (val && typeof val === 'object' ? Object.values(val) : []);
+        items.forEach(b => {
+          if (b && typeof b === 'object') flat.push({ ...b, uid });
+        });
+      });
+      allUserBetsFlat = flat.reverse();
+      renderHistoryAuditView();
+      renderAuditProfitKPIs();
+    };
+
+    window.applyRemoteAllTransactions = function (txMap) {
+      const flat = [];
+      Object.keys(txMap || {}).forEach(uid => {
+        const val = txMap[uid];
+        const items = Array.isArray(val) ? val : (val && typeof val === 'object' ? Object.values(val) : []);
+        items.forEach(t => {
+          if (t && typeof t === 'object') flat.push({ ...t, uid });
+        });
+      });
+      allTransactionsFlat = flat.reverse();
+      renderHistoryAuditView();
+    };
+
+    window.applyRemoteBuildMeta = function (meta) {
+      currentBuildMeta = meta || null;
+      const lbl = document.getElementById('liveBuildVersionLabel');
+      const verInp = document.getElementById('forceUpdateVersionInput');
+      if (lbl) lbl.textContent = meta && meta.buildVersion ? `Live: ${meta.buildVersion}` : 'No update pushed';
+      if (verInp && !verInp.value && meta && meta.buildVersion) verInp.value = meta.buildVersion;
+    };
+
+    window.applyRemoteApkConfig = function (cfg) {
+      if (!cfg) return;
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el && v !== undefined && v !== null) el.value = String(v);
+      };
+      if (cfg.appName !== undefined) setVal('apkAppNameInput', cfg.appName);
+      if (cfg.version !== undefined) setVal('apkVersionInput', cfg.version);
+      if (cfg.fileSize !== undefined) setVal('apkFileSizeInput', cfg.fileSize);
+      if (cfg.minAndroid !== undefined) setVal('apkMinAndroidInput', cfg.minAndroid);
+      if (cfg.downloadUrl !== undefined) setVal('apkDownloadUrlInput', cfg.downloadUrl);
+      if (cfg.webUrl !== undefined) setVal('apkWebUrlInput', cfg.webUrl);
+      if (cfg.releaseNotes !== undefined) setVal('apkReleaseNotesInput', cfg.releaseNotes);
+      const toggle = document.getElementById('apkEnabledToggle');
+      if (toggle) toggle.checked = cfg.enabled !== false;
+      const pill = document.getElementById('adminApkDownloadCountPill');
+      if (pill) pill.textContent = `${Number(cfg.downloadCount || 0).toLocaleString('en-IN')} Downloads`;
+    };
+
+    window.applyRemoteAdminsList = function (list) {
+      adminsList = Array.isArray(list) ? list : [];
+      renderAdminsList();
+    };
+
+    window.applyBridgeStateToAdmin = function (st) {
+      if (!st) return;
+      const isFromUser = st.source === 'user';
+      if (st.betPools) {
+        window.applyRemoteBetPoolsOnly(st.betPools);
+      }
+      // Do not overwrite admin-managed locks/config/giftCodes with stale user snapshots
+      if (!isFromUser) {
+        if (st.config) {
+          paymentConfig = { ...paymentConfig, ...st.config };
+          syncPaymentInputsFromConfig();
+        }
+        if (Array.isArray(st.giftCodes)) {
+          giftCodes = st.giftCodes;
+          renderGiftCodesList();
+        }
+      }
+      // Real-time dedicated RTDB listeners manage users/deposits/withdrawals;
+      // only seed from localStorage bridge when those arrays are still empty.
+      if (Array.isArray(st.users) && registeredUsers.length === 0) {
+        window.mergeRealtimeUsers(st.users);
+      }
+      if (Array.isArray(st.deposits) && depositQueue.length === 0) {
+        window.mergeRealtimeDeposits(st.deposits);
+      }
+      if (Array.isArray(st.withdrawals) && withdrawalQueue.length === 0) {
+        window.mergeRealtimeWithdrawals(st.withdrawals);
+      }
+      recalculateDashboardStats();
+    };
+
+    function initAdminUserBridge() {
+      const existing = readBridgeState();
+      if (existing) {
+        applyBridgeStateToAdmin(existing);
+      } else {
+        syncPaymentInputsFromConfig();
+      }
+      recalculateDashboardStats();
+
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === YAARWIN_SYNC_KEY && ev.newValue) {
+          try { applyBridgeStateToAdmin(JSON.parse(ev.newValue)); } catch (_) {}
+        }
+      });
+
+      if (yaarwinChannel) {
+        yaarwinChannel.onmessage = (ev) => {
+          if (ev.data && ev.data.type === 'SYNC_STATE') {
+            applyBridgeStateToAdmin(ev.data.state);
+          }
+        };
+      }
+    }
+
+    // ==================== NAVIGATION & DRAWER ====================
+    function toggleSidebar(open) {
+      const sidebar = document.getElementById('adminSidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sidebar.classList.remove('-translate-x-full');
+        backdrop.classList.remove('hidden');
+      } else {
+        sidebar.classList.add('-translate-x-full');
+        backdrop.classList.add('hidden');
+      }
+    }
+
+    function switchAdminPage(pageKey) {
+      document.querySelectorAll('.admin-page').forEach(sec => sec.classList.add('hidden'));
+      const target = document.getElementById(`page-${pageKey}`);
+      if (target) target.classList.remove('hidden');
+
+      document.getElementById('headerPageTitle').textContent = pageTitles[pageKey] || 'Dashboard Overview';
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-nav') === pageKey;
+        if (isCurrent) {
+          btn.className = 'nav-item active w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-bold bg-gradient-to-r from-[#12c269] to-[#0ea85b] text-white shadow-md shadow-emerald-500/20 transition';
+        } else {
+          btn.className = 'nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl text-[14px] font-semibold text-slate-600 hover:bg-slate-100 transition';
+        }
+      });
+
+      toggleSidebar(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('adminToast');
+      document.getElementById('adminToastMsg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function syncLiveData(btn) {
+      const icon = btn ? btn.querySelector('span') : null;
+      if (icon) {
+        icon.classList.add('animate-spin');
+        setTimeout(() => icon.classList.remove('animate-spin'), 600);
+      }
+      const latest = readBridgeState();
+      if (latest) applyBridgeStateToAdmin(latest);
+      recalculateDashboardStats();
+      publishAdminBridgeState('Manual Sync Triggered');
+      renderNumberLockGrid();
+      renderBetPoolsUI();
+      updateControllerDisplay();
+      showToast('Live RTDB users, deposits, withdrawals & profit synced!');
+    }
+
+    function formatINR(val) {
+      return '₹' + Number(val || 0).toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+
+    function formatMMSS(totalSec) {
+      const m = Math.floor(totalSec / 60).toString().padStart(2, '0');
+      const s = (totalSec % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    // ==================== WINGO CONTROLLER LOGIC ====================
+    function selectControllerMode(modeName) {
+      selectedCtrlMode = modeName;
+      document.querySelectorAll('.ctrl-mode-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-ctrl-mode') === modeName;
+        btn.className = isTarget
+          ? 'ctrl-mode-btn active bg-[#12c269] text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-lg shadow-xs transition'
+          : 'ctrl-mode-btn text-slate-600 hover:bg-white/70 font-bold text-xs sm:text-sm py-2.5 rounded-lg transition';
+      });
+      updateControllerDisplay();
+      renderNumberLockGrid();
+    }
+
+    function updateControllerDisplay() {
+      const st = wingoModes[selectedCtrlMode];
+      document.getElementById('ctrlActivePeriod').textContent = st.period.toString();
+      document.getElementById('ctrlTimeLeft').textContent = formatMMSS(st.remaining);
+
+      const modeBadge = document.getElementById('ctrlModeBadge');
+      const lockedPill = document.getElementById('ctrlLockedIndicator');
+
+      if (st.lockedNumber !== null || st.lockedSize !== null) {
+        let parts = [];
+        if (st.lockedSize) parts.push(st.lockedSize.toUpperCase());
+        if (st.lockedNumber !== null) parts.push(`Number ${st.lockedNumber}`);
+        modeBadge.textContent = `Mode: Locked (${parts.join(' + ')})`;
+        modeBadge.className = 'inline-block mt-1 bg-amber-300 text-slate-900 text-xs font-black px-3 py-1 rounded-full shadow-2xs';
+        lockedPill.classList.remove('hidden');
+      } else {
+        modeBadge.textContent = 'Mode: Auto Random';
+        modeBadge.className = 'inline-block mt-1 bg-white text-[#0b8a49] text-xs font-black px-3 py-1 rounded-full shadow-2xs';
+        lockedPill.classList.add('hidden');
+      }
+
+      document.getElementById('btnLockBig').classList.toggle('selected', st.lockedSize === 'Big');
+      document.getElementById('btnLockSmall').classList.toggle('selected', st.lockedSize === 'Small');
+    }
+
+    function renderNumberLockGrid() {
+      const st = wingoModes[selectedCtrlMode];
+      const grid = document.getElementById('numberLockGrid');
+      const exposureList = getNumberBetExposureList();
+
+      let lowestObj = exposureList[0];
+      exposureList.forEach(item => {
+        if (item.amount < lowestObj.amount) lowestObj = item;
+      });
+      document.getElementById('lowestPayoutNumLabel').textContent = lowestObj.num;
+
+      grid.innerHTML = exposureList.map(item => {
+        const isSelected = st.lockedNumber === item.num;
+        return `
+          <button onclick="lockNumberResult(${item.num})" class="num-lock-card ${isSelected ? 'selected' : ''} bg-slate-50 hover:bg-emerald-50/40 border border-slate-200 rounded-xl p-3 text-left flex flex-col justify-between">
+            <div class="flex items-center justify-between w-full">
+              <span class="w-8 h-8 rounded-full ${item.badgeClass} font-black text-base flex items-center justify-center shadow-2xs">
+                ${item.num}
+              </span>
+              ${isSelected ? '<span class="text-[10px] font-black text-[#12c269] bg-emerald-100 px-1.5 py-0.5 rounded">LOCKED</span>' : ''}
+            </div>
+            <p class="text-[11px] font-bold text-slate-500 mt-2">${item.label}</p>
+            <p class="text-sm font-black text-slate-800 mt-0.5">₹${item.amount.toLocaleString('en-IN')}</p>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function lockNumberResult(num) {
+      const st = wingoModes[selectedCtrlMode];
+      st.lockedNumber = num;
+      st.lockedSize = num >= 5 ? 'Big' : 'Small';
+      updateControllerDisplay();
+      renderNumberLockGrid();
+      publishAdminBridgeState(`Locked ${selectedCtrlMode} Number ${num}`);
+      showToast(`Locked ${selectedCtrlMode} result: ${num} (${st.lockedSize})`);
+    }
+
+    function lockSizeResult(sizeVal) {
+      const st = wingoModes[selectedCtrlMode];
+      st.lockedSize = sizeVal;
+      if (st.lockedNumber !== null) {
+        const numSize = st.lockedNumber >= 5 ? 'Big' : 'Small';
+        if (numSize !== sizeVal) st.lockedNumber = null;
+      }
+      updateControllerDisplay();
+      renderNumberLockGrid();
+      publishAdminBridgeState(`Locked ${selectedCtrlMode} Size ${sizeVal}`);
+      showToast(`Locked ${selectedCtrlMode} size: ${sizeVal.toUpperCase()}`);
+    }
+
+    function resetToAutoRandom() {
+      const st = wingoModes[selectedCtrlMode];
+      st.lockedNumber = null;
+      st.lockedSize = null;
+      updateControllerDisplay();
+      renderNumberLockGrid();
+      publishAdminBridgeState(`Reset ${selectedCtrlMode} to Auto-Random`);
+      showToast(`${selectedCtrlMode} reset to Auto-Random mode`);
+    }
+
+    function autoPickLowestPayout() {
+      const exposureList = getNumberBetExposureList();
+      let lowestObj = exposureList[0];
+      exposureList.forEach(item => {
+        if (item.amount < lowestObj.amount) lowestObj = item;
+      });
+      lockNumberResult(lowestObj.num);
+    }
+
+    function startAdminLiveTickers() {
+      setInterval(() => {
+        Object.keys(wingoModes).forEach(modeKey => {
+          const st = wingoModes[modeKey];
+          st.remaining -= 1;
+          if (st.remaining <= 0) {
+            st.remaining = st.duration;
+            st.period += 1n;
+            st.lockedNumber = null;
+            st.lockedSize = null;
+          }
+        });
+
+        const t30 = formatMMSS(wingoModes['WinGo 30sec'].remaining);
+        document.getElementById('globalHeaderTimer').textContent = t30;
+        const inline30 = document.getElementById('inline30sTimer');
+        if (inline30) inline30.textContent = t30;
+
+        document.getElementById('dashTimer30s').textContent = t30;
+        document.getElementById('dashPeriod30s').textContent = wingoModes['WinGo 30sec'].period.toString();
+        document.getElementById('dashTimer1m').textContent = formatMMSS(wingoModes['WinGo 1Min'].remaining);
+        document.getElementById('dashPeriod1m').textContent = wingoModes['WinGo 1Min'].period.toString();
+        document.getElementById('dashTimer3m').textContent = formatMMSS(wingoModes['WinGo 3Min'].remaining);
+        document.getElementById('dashPeriod3m').textContent = wingoModes['WinGo 3Min'].period.toString();
+        document.getElementById('dashTimer5m').textContent = formatMMSS(wingoModes['WinGo 5Min'].remaining);
+        document.getElementById('dashPeriod5m').textContent = wingoModes['WinGo 5Min'].period.toString();
+
+        updateControllerDisplay();
+        if (wingoModes[selectedCtrlMode].remaining === wingoModes[selectedCtrlMode].duration) {
+          renderNumberLockGrid();
+        }
+      }, 1000);
+    }
+
+    // ==================== PAGE 3: USERS & WALLETS ====================
+    function renderUsersTable() {
+      const query = (document.getElementById('playerSearchInput').value || '').trim().toLowerCase();
+      const tbody = document.getElementById('usersTableBody');
+
+      const filtered = registeredUsers.filter(u =>
+        String(u.uid).toLowerCase().includes(query) ||
+        String(u.username).toLowerCase().includes(query) ||
+        String(u.email || '').toLowerCase().includes(query) ||
+        String(u.phone || '').toLowerCase().includes(query)
+      );
+
+      document.getElementById('usersCountLabel').textContent = `Showing ${filtered.length} accounts`;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-400 font-semibold">No logged-in users yet. When a user logs into the website, they will appear here.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => {
+        const isSuspended = u.status === 'Suspended';
+        const statusBadge = isSuspended
+          ? `<span class="bg-rose-50 text-rose-600 border border-rose-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">Suspended</span>`
+          : `<span class="bg-emerald-50 text-[#12c269] border border-emerald-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">Active</span>`;
+
+        const safeUid = escapeHtml(u.uid);
+        const banBtn = isSuspended
+          ? `<button onclick="toggleUserBan('${safeUid}')" class="bg-[#12c269] hover:bg-[#0ea85b] text-white font-bold text-[11px] px-2 py-1 rounded-lg transition">Unban</button>`
+          : `<button onclick="toggleUserBan('${safeUid}')" class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 font-bold text-[11px] px-2 py-1 rounded-lg transition">Ban</button>`;
+
+        const streak = Number((u.checkIn && u.checkIn.streak) || 0);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-3.5 font-extrabold text-slate-800">${escapeHtml(u.uid.slice(0, 10))}</td>
+            <td class="py-3 px-3.5">
+              <div class="font-bold text-slate-800">${escapeHtml(u.username)}</div>
+              ${u.email && u.email !== u.username ? `<div class="text-[10px] text-slate-400 font-medium">${escapeHtml(u.email)}</div>` : ''}
+            </td>
+            <td class="py-3 px-3.5">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="bg-amber-50 text-amber-700 border border-amber-200 font-extrabold text-[10px] px-2 py-0.5 rounded">${escapeHtml(u.vip || 'VIP0')}</span>
+                <span class="bg-sky-50 text-sky-700 border border-sky-200 font-bold text-[10px] px-1.5 py-0.5 rounded">Day ${streak}</span>
+              </div>
+            </td>
+            <td class="py-3 px-3.5">
+              <div class="font-bold text-slate-700">${Number(u.inviteCount || 0)} invites</div>
+              <div class="text-[10px] text-emerald-600 font-bold">₹${Number(u.referralEarned || 0).toFixed(2)}</div>
+            </td>
+            <td class="py-3 px-3.5 font-extrabold text-[#12c269]">${formatINR(u.mainWallet)}</td>
+            <td class="py-3 px-3.5 font-bold text-slate-600">${formatINR(u.safeVault)}</td>
+            <td class="py-3 px-3.5">${statusBadge}</td>
+            <td class="py-3 px-3.5 text-right space-x-1 whitespace-nowrap">
+              <button onclick="openUserHistory('${safeUid}')" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 font-bold text-[11px] px-2 py-1 rounded-lg transition">History</button>
+              <button onclick="openEditWalletModal('${safeUid}')" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-[11px] px-2 py-1 rounded-lg transition">Wallet</button>
+              ${banBtn}
+              <button onclick="openDeleteUserModal('${safeUid}')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] px-2 py-1 rounded-lg transition">Delete</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    let deletingUserUid = null;
+
+    function openDeleteUserModal(uid) {
+      const user = registeredUsers.find(u => u.uid === uid);
+      if (!user) return;
+      deletingUserUid = uid;
+      const lbl = document.getElementById('deleteModalUserLabel');
+      if (lbl) lbl.textContent = `UID: ${user.uid.slice(0, 12)} • ${user.username} • ${formatINR(user.mainWallet)}`;
+      const cb = document.getElementById('deleteUserFinanceCheck');
+      if (cb) cb.checked = true;
+      document.getElementById('deleteUserConfirmModal')?.classList.remove('hidden');
+    }
+
+    function closeDeleteUserModal() {
+      document.getElementById('deleteUserConfirmModal')?.classList.add('hidden');
+      deletingUserUid = null;
+    }
+
+    async function confirmDeleteUser() {
+      if (!deletingUserUid) return;
+      const uid = deletingUserUid;
+      const user = registeredUsers.find(u => u.uid === uid);
+      const includeFinanceLogs = Boolean(document.getElementById('deleteUserFinanceCheck')?.checked);
+      const btn = document.getElementById('confirmDeleteUserBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
+      try {
+        if (typeof window.deleteUserFromRTDB === 'function') {
+          await window.deleteUserFromRTDB(uid, user?.referralCode || '', includeFinanceLogs);
+        }
+        registeredUsers = registeredUsers.filter(u => u.uid !== uid);
+        if (includeFinanceLogs) {
+          depositQueue = depositQueue.filter(d => d.uid !== uid);
+          withdrawalQueue = withdrawalQueue.filter(w => w.uid !== uid);
+        }
+        allUserBetsFlat = allUserBetsFlat.filter(b => b.uid !== uid);
+        allTransactionsFlat = allTransactionsFlat.filter(t => t.uid !== uid);
+        renderUsersTable();
+        renderDepositsTable();
+        renderWithdrawalsTable();
+        renderHistoryAuditView();
+        renderAuditProfitKPIs();
+        recalculateDashboardStats();
+        publishAdminBridgeState(`Deleted User ${uid}`);
+        closeDeleteUserModal();
+        showToast(`User ${user ? user.username : uid.slice(0, 8)} permanently deleted!`);
+      } catch (err) {
+        showToast(`Delete fail hua: ${err.message || 'permission error'}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Yes, Delete User'; }
+      }
+    }
+
+    function openResetFinanceModal(defaultScope) {
+      const scope = defaultScope || 'both';
+      const radio = document.querySelector(`input[name="resetFinanceScope"][value="${scope}"]`);
+      if (radio) radio.checked = true;
+      const depCount = depositQueue.length;
+      const wdCount = withdrawalQueue.length;
+      const elBoth = document.getElementById('resetCountBoth');
+      const elDep = document.getElementById('resetCountDeposits');
+      const elWd = document.getElementById('resetCountWithdrawals');
+      if (elBoth) elBoth.textContent = `${depCount + wdCount} items`;
+      if (elDep) elDep.textContent = `${depCount} items`;
+      if (elWd) elWd.textContent = `${wdCount} items`;
+      document.getElementById('resetFinanceModal')?.classList.remove('hidden');
+    }
+
+    function closeResetFinanceModal() {
+      document.getElementById('resetFinanceModal')?.classList.add('hidden');
+    }
+
+    async function confirmResetFinance() {
+      const checked = document.querySelector('input[name="resetFinanceScope"]:checked');
+      const scope = checked ? checked.value : 'both';
+      const btn = document.getElementById('confirmResetFinanceBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Resetting...'; }
+      try {
+        if (typeof window.resetDepositsAndWithdrawalsInRTDB === 'function') {
+          await window.resetDepositsAndWithdrawalsInRTDB(scope);
+        }
+        if (scope === 'both' || scope === 'deposits') {
+          depositQueue = [];
+          seenPendingDepositIds.clear();
+        }
+        if (scope === 'both' || scope === 'withdrawals') {
+          withdrawalQueue = [];
+          seenPendingWithdrawIds.clear();
+        }
+        renderDepositsTable();
+        renderWithdrawalsTable();
+        recalculateDashboardStats();
+        renderAuditProfitKPIs();
+        publishAdminBridgeState(`Reset Finance (${scope})`);
+        closeResetFinanceModal();
+        const label = scope === 'both'
+          ? 'Deposits & Withdrawals'
+          : (scope === 'deposits' ? 'Deposits' : 'Withdrawals');
+        showToast(`${label} successfully reset!`);
+      } catch (err) {
+        showToast(`Reset fail hua: ${err.message || 'permission error'}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Confirm Reset'; }
+      }
+    }
+
+    function toggleUserBan(uid) {
+      const user = registeredUsers.find(u => u.uid === uid);
+      if (!user) return;
+      user.status = user.status === 'Active' ? 'Suspended' : 'Active';
+      renderUsersTable();
+      recalculateDashboardStats();
+      if (typeof window.pushUserUpdateToRTDB === 'function') {
+        window.pushUserUpdateToRTDB(user);
+      }
+      publishAdminBridgeState(`User ${uid} status -> ${user.status}`);
+      showToast(`UID ${uid.slice(0, 8)} status changed to ${user.status}`);
+    }
+
+    function openEditWalletModal(uid) {
+      const user = registeredUsers.find(u => u.uid === uid);
+      if (!user) return;
+      editingUserUid = uid;
+      document.getElementById('editModalUserLabel').textContent = `UID: ${user.uid.slice(0, 10)} • ${user.username}`;
+      document.getElementById('editMainWalletInput').value = user.mainWallet;
+      document.getElementById('editSafeVaultInput').value = user.safeVault;
+      document.getElementById('editWalletModal').classList.remove('hidden');
+    }
+
+    function closeEditWalletModal() {
+      document.getElementById('editWalletModal').classList.add('hidden');
+      editingUserUid = null;
+    }
+
+    async function saveEditedWallet() {
+      const user = registeredUsers.find(u => u.uid === editingUserUid);
+      if (!user) return;
+      const newMain = parseFloat(document.getElementById('editMainWalletInput').value);
+      const newSafe = parseFloat(document.getElementById('editSafeVaultInput').value);
+      if (!isNaN(newMain) && newMain >= 0) user.mainWallet = +newMain.toFixed(2);
+      if (!isNaN(newSafe) && newSafe >= 0) user.safeVault = +newSafe.toFixed(2);
+      renderUsersTable();
+      recalculateDashboardStats();
+      try {
+        if (typeof window.pushUserUpdateToRTDB === 'function') {
+          await window.pushUserUpdateToRTDB(user);
+        }
+        publishAdminBridgeState(`Updated wallet for UID ${user.uid}`);
+        closeEditWalletModal();
+        showToast(`Live updated wallet for ${user.username}: ${formatINR(user.mainWallet)}`);
+      } catch (err) {
+        showToast(`Wallet update fail: ${err.message || 'permission error'}`);
+      }
+    }
+
+    // ==================== PAGE 4: DEPOSITS QUEUE ====================
+    function renderDepositsTable() {
+      const tbody = document.getElementById('depositsTableBody');
+      const pendingList = depositQueue.filter(d => d.status === 'Pending');
+      const pendingCount = pendingList.length;
+      const pendingSum = pendingList.reduce((acc, x) => acc + (Number(x.creditAmt ?? x.baseAmt ?? x.amount ?? 0)), 0);
+
+      document.getElementById('sidebarDepositBadge').textContent = pendingCount;
+      document.getElementById('depositQueueCountPill').textContent = pendingCount;
+      document.getElementById('dashDepCount').textContent = pendingCount;
+      document.getElementById('dashDepSubtext').textContent = `${formatINR(pendingSum)} waiting UTR check`;
+
+      if (depositQueue.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">No deposit requests yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = depositQueue.map(d => {
+        const isPending = d.status === 'Pending';
+        const statusBadge = isPending
+          ? `<span class="bg-amber-50 text-amber-600 border border-amber-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">Pending</span>`
+          : (d.status === 'Approved' || d.status === 'Success'
+            ? `<span class="bg-emerald-50 text-[#12c269] border border-emerald-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">${d.status}</span>`
+            : `<span class="bg-rose-50 text-rose-600 border border-rose-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">${d.status}</span>`);
+
+        const safeOrderId = escapeHtml(d.orderId);
+        const actionCell = isPending
+          ? `<button onclick="handleDepositAction('${safeOrderId}', 'Approved')" class="bg-[#12c269] hover:bg-[#0ea85b] text-white font-bold text-[11px] px-2.5 py-1 rounded-lg transition">Approve</button>
+             <button onclick="handleDepositAction('${safeOrderId}', 'Rejected')" class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 font-bold text-[11px] px-2.5 py-1 rounded-lg transition">Reject</button>`
+          : `<span class="text-slate-400 font-bold text-[11px]">${escapeHtml(d.status)}</span>`;
+
+        const baseAmt = Number(d.baseAmt ?? d.amount ?? 0);
+        const creditAmt = Number(d.creditAmt ?? baseAmt);
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-3.5 font-extrabold text-slate-800">${safeOrderId}</td>
+            <td class="py-3 px-3.5 font-bold text-slate-700">${escapeHtml(String(d.uid || '').slice(0, 10))}</td>
+            <td class="py-3 px-3.5"><span class="bg-slate-100 text-slate-700 font-bold text-[11px] px-2 py-0.5 rounded">${escapeHtml(d.method || 'UPI-QR')}</span></td>
+            <td class="py-3 px-3.5 font-mono text-[11px] text-slate-600">${escapeHtml(d.utr || '-')}</td>
+            <td class="py-3 px-3.5 font-extrabold text-[#12c269]">₹${baseAmt} (${formatINR(creditAmt)})</td>
+            <td class="py-3 px-3.5">${statusBadge}</td>
+            <td class="py-3 px-3.5 text-right space-x-1">${actionCell}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleDepositAction(orderId, newStatus) {
+      const item = depositQueue.find(d => d.orderId === orderId);
+      if (!item || item.status !== 'Pending') return;
+      item.status = newStatus;
+
+      if (newStatus === 'Approved') {
+        const baseAmt = Number(item.baseAmt ?? item.amount ?? 0);
+        const creditAmt = Number(item.creditAmt ?? baseAmt);
+        const user = registeredUsers.find(u => u.uid === item.uid);
+        if (user) {
+          user.mainWallet = +(Number(user.mainWallet || 0) + creditAmt).toFixed(2);
+          user.totalDeposited = +(Number(user.totalDeposited || 0) + baseAmt).toFixed(2);
+          const turnover = user.totalDeposited + Number(user.totalBet || 0);
+          user.vip = computeVipLevelFromTurnover(turnover);
+          renderUsersTable();
+          if (typeof window.pushUserUpdateToRTDB === 'function') {
+            window.pushUserUpdateToRTDB(user);
+          }
+        }
+        const commPct = Number(paymentConfig.referralPercent ?? 5);
+        if (!item.referralRewarded && item.uid && commPct > 0 && typeof window.creditReferralCommissionInRTDB === 'function') {
+          item.referralRewarded = true;
+          window.creditReferralCommissionInRTDB(item.uid, orderId, baseAmt, commPct)
+            .then((res) => {
+              if (res && res.bonus > 0) {
+                showToast(`Referral commission ₹${res.bonus.toFixed(2)} credited to referrer!`);
+              }
+            })
+            .catch((err) => console.warn('Referral commission skipped:', err));
+        }
+      }
+      renderDepositsTable();
+      recalculateDashboardStats();
+      renderAuditProfitKPIs();
+      if (typeof window.pushDepositUpdateToRTDB === 'function') {
+        window.pushDepositUpdateToRTDB(orderId, newStatus);
+      }
+      publishAdminBridgeState(`Deposit ${orderId} -> ${newStatus}`);
+      showToast(`Order ${orderId} marked as ${newStatus}`);
+    }
+
+    // ==================== PAGE 5: WITHDRAWALS QUEUE ====================
+    function formatWithdrawalDestination(w) {
+      if (w.destination) return w.destination;
+      if (w.destinationSummary) return w.destinationSummary;
+      const pd = w.payoutDetails || {};
+      if (w.method === 'Bank Transfer' || pd.accountNumber || (w.accountNumber && w.accountNumber !== '-')) {
+        const holder = pd.holderName || w.holderName || '';
+        const bank = pd.bankName || w.bankName || '';
+        const acc = pd.accountNumber || pd.maskedAccount || w.accountNumber || '';
+        const ifsc = pd.ifscCode || w.ifsc || '';
+        return `${holder ? holder + ' • ' : ''}${bank}${acc ? ' (' + acc + ')' : ''}${ifsc ? ' • IFSC: ' + ifsc : ''}`.trim() || '-';
+      }
+      return pd.upiId || w.upi || '-';
+    }
+
+    function renderWithdrawalsTable() {
+      const tbody = document.getElementById('withdrawalsTableBody');
+      const pendingList = withdrawalQueue.filter(w => w.status === 'Pending');
+      const pendingCount = pendingList.length;
+      const pendingSum = pendingList.reduce((acc, w) => acc + (Number(w.amount) || 0), 0);
+
+      document.getElementById('sidebarWithdrawBadge').textContent = pendingCount;
+      document.getElementById('withdrawQueueCountPill').textContent = pendingCount;
+      document.getElementById('dashWdCount').textContent = pendingCount;
+      document.getElementById('dashWdSubtext').textContent = `${formatINR(pendingSum)} pending payout`;
+
+      if (withdrawalQueue.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">No withdrawal requests yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = withdrawalQueue.map(w => {
+        const isPending = w.status === 'Pending';
+        const statusBadge = isPending
+          ? `<span class="bg-amber-50 text-amber-600 border border-amber-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">Pending</span>`
+          : (w.status === 'Paid' || w.status === 'Approved'
+            ? `<span class="bg-emerald-50 text-[#12c269] border border-emerald-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">${escapeHtml(w.status)}</span>`
+            : `<span class="bg-rose-50 text-rose-600 border border-rose-200 font-extrabold text-[11px] px-2.5 py-0.5 rounded-full">${escapeHtml(w.status)}</span>`);
+
+        const destText = escapeHtml(formatWithdrawalDestination(w));
+        const safeWdId = escapeHtml(w.withdrawId);
+
+        const actionCell = isPending
+          ? `<button onclick="handleWithdrawAction('${safeWdId}', 'Paid')" class="bg-[#12c269] hover:bg-[#0ea85b] text-white font-bold text-[11px] px-2.5 py-1 rounded-lg transition">Mark Paid</button>
+             <button onclick="handleWithdrawAction('${safeWdId}', 'Refunded')" class="bg-amber-50 hover:bg-amber-500 text-amber-700 hover:text-white border border-amber-200 font-bold text-[11px] px-2.5 py-1 rounded-lg transition">Refund</button>`
+          : `<span class="text-slate-400 font-bold text-[11px]">${escapeHtml(w.status)}</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-3.5 font-extrabold text-slate-800">${safeWdId}</td>
+            <td class="py-3 px-3.5 font-bold text-slate-700">${escapeHtml(String(w.uid || '').slice(0, 10))}</td>
+            <td class="py-3 px-3.5 font-semibold text-slate-700 max-w-[260px] break-words">
+              <span class="inline-block text-[10px] font-extrabold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded mr-1">${escapeHtml(w.method || 'UPI')}</span>
+              ${destText}
+            </td>
+            <td class="py-3 px-3.5 font-extrabold text-rose-600">${formatINR(w.amount)}</td>
+            <td class="py-3 px-3.5 text-slate-400 text-[11px]">${escapeHtml(w.time || '-')}</td>
+            <td class="py-3 px-3.5">${statusBadge}</td>
+            <td class="py-3 px-3.5 text-right space-x-1">${actionCell}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleWithdrawAction(withdrawId, actionStatus) {
+      const item = withdrawalQueue.find(w => w.withdrawId === withdrawId);
+      if (!item || item.status !== 'Pending') return;
+      item.status = actionStatus;
+
+      if (actionStatus === 'Refunded') {
+        const user = registeredUsers.find(u => u.uid === item.uid);
+        if (user) {
+          user.mainWallet = +(Number(user.mainWallet || 0) + Number(item.amount || 0)).toFixed(2);
+          renderUsersTable();
+          if (typeof window.pushUserUpdateToRTDB === 'function') {
+            window.pushUserUpdateToRTDB(user);
+          }
+        }
+      }
+      renderWithdrawalsTable();
+      recalculateDashboardStats();
+      if (typeof window.pushWithdrawalUpdateToRTDB === 'function') {
+        window.pushWithdrawalUpdateToRTDB(withdrawId, actionStatus);
+      }
+      publishAdminBridgeState(`Withdrawal ${withdrawId} -> ${actionStatus}`);
+      showToast(`Withdrawal ${withdrawId} ${actionStatus} & synced to RTDB`);
+    }
+
+    // ==================== PAGE 6: PAYMENT, QR & GIFTS ====================
+    function syncPaymentInputsFromConfig() {
+      const payeeEl = document.getElementById('cfgPayeeName');
+      const upiEl = document.getElementById('cfgMerchantUpi');
+      const usdtEl = document.getElementById('cfgUsdtAddress');
+      const bonusEl = document.getElementById('cfgBonusPercent');
+      const refPctEl = document.getElementById('cfgReferralPercent');
+      const minWdEl = document.getElementById('cfgMinWithdraw');
+      const qrUrlEl = document.getElementById('cfgQrImageUrl');
+
+      if (payeeEl) payeeEl.value = paymentConfig.payeeName || 'YaarWin Official';
+      if (upiEl) upiEl.value = paymentConfig.merchantUpi || '';
+      if (usdtEl) usdtEl.value = paymentConfig.usdtAddress || '';
+      if (bonusEl) bonusEl.value = paymentConfig.bonusPercent ?? 3;
+      if (refPctEl) refPctEl.value = paymentConfig.referralPercent ?? 5;
+      if (minWdEl) minWdEl.value = paymentConfig.minWithdraw ?? 110;
+      if (qrUrlEl) qrUrlEl.value = paymentConfig.qrImageUrl || '';
+      updateAdminQrPreview();
+    }
+
+    function updateAdminQrPreview() {
+      const box = document.getElementById('adminQrPreviewBox');
+      const hint = document.getElementById('adminQrPreviewHint');
+      const rawUrl = (document.getElementById('cfgQrImageUrl')?.value || '').trim();
+      const upi = (document.getElementById('cfgMerchantUpi')?.value || '').trim();
+
+      if (!box || !hint) return;
+
+      if (rawUrl) {
+        box.innerHTML = `<img src="${escapeHtml(rawUrl)}" alt="QR Preview" class="w-full h-full object-contain rounded-lg" />`;
+        hint.textContent = 'Custom QR image active — this exact QR will appear on the website Deposit page.';
+      } else {
+        box.innerHTML = `<span class="text-[10px] font-extrabold text-emerald-700 leading-tight">Dynamic<br/>UPI QR</span>`;
+        hint.textContent = `No custom QR image set — website will generate QR from UPI: ${upi || 'not set'}.`;
+      }
+    }
+
+    function handleAdminQrFileUpload(event) {
+      const file = event.target?.files?.[0];
+      if (!file) return;
+
+      if (file.size > 450 * 1024) {
+        showToast('Please choose a smaller QR image (under 450 KB) for fast RTDB sync');
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const dataUrl = e.target?.result || '';
+        const urlInput = document.getElementById('cfgQrImageUrl');
+        if (urlInput) urlInput.value = dataUrl;
+        paymentConfig.qrImageUrl = dataUrl;
+        updateAdminQrPreview();
+        showToast('QR image loaded! Click "Save & Push QR to Deposit Page" to sync.');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearAdminQrImage() {
+      const urlInput = document.getElementById('cfgQrImageUrl');
+      const fileInput = document.getElementById('cfgQrFileInput');
+      if (urlInput) urlInput.value = '';
+      if (fileInput) fileInput.value = '';
+      paymentConfig.qrImageUrl = '';
+      updateAdminQrPreview();
+      showToast('Custom QR image cleared');
+    }
+
+    function savePaymentConfig() {
+      const payeeName = (document.getElementById('cfgPayeeName')?.value || '').trim() || 'YaarWin Official';
+      const merchantUpi = (document.getElementById('cfgMerchantUpi')?.value || '').trim();
+      const usdtAddress = (document.getElementById('cfgUsdtAddress')?.value || '').trim();
+      const bonusPercent = Number(document.getElementById('cfgBonusPercent')?.value);
+      const referralPercent = Number(document.getElementById('cfgReferralPercent')?.value);
+      const minWithdraw = Number(document.getElementById('cfgMinWithdraw')?.value) || 110;
+      const qrImageUrl = (document.getElementById('cfgQrImageUrl')?.value || '').trim();
+
+      const safeBonus = isNaN(bonusPercent) ? 3 : Math.max(0, bonusPercent);
+      const safeRefPct = isNaN(referralPercent) ? 5 : Math.max(0, Math.min(50, referralPercent));
+
+      paymentConfig = {
+        payeeName,
+        merchantUpi,
+        usdtAddress,
+        bonusPercent: safeBonus,
+        referralPercent: safeRefPct,
+        minWithdraw,
+        qrImageUrl,
+      };
+
+      if (typeof window.pushQrConfigToRTDB === 'function') {
+        window.pushQrConfigToRTDB({
+          payeeName,
+          upiId: merchantUpi,
+          usdtAddress,
+          bonusPercent: safeBonus,
+          referralPercent: safeRefPct,
+          minWithdraw,
+          qrImageUrl,
+        });
+      }
+
+      publishAdminBridgeState('Saved Payment, QR & Referral Config');
+      showToast(`Saved QR/UPI, ${safeBonus}% Bonus & ${safeRefPct}% Referral Commission!`);
+    }
+
+    function renderGiftCodesList() {
+      const container = document.getElementById('giftCodesList');
+      if (!giftCodes.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 font-semibold text-center py-4">No active gift codes yet.</p>`;
+        return;
+      }
+      container.innerHTML = giftCodes.map((g, idx) => `
+        <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black text-slate-800 tracking-wider">${escapeHtml(g.code)}</span>
+              <span class="bg-emerald-100 text-[#0b8a49] text-[11px] font-extrabold px-2 py-0.5 rounded-md">₹${Number(g.amount || 0)}</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-1">Used: ${Number(g.used || 0)} / ${Number(g.total || 0)}</p>
+          </div>
+          <button onclick="deleteGiftCode(${idx})" class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+            Delete
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function createGiftCode() {
+      const code = (document.getElementById('newGiftCodeInput').value || '').trim().toUpperCase();
+      const amt = parseFloat(document.getElementById('newGiftAmtInput').value);
+      const totalRaw = parseInt(document.getElementById('newGiftTotalInput')?.value || '200', 10);
+      const total = !isNaN(totalRaw) && totalRaw > 0 ? totalRaw : 200;
+      if (!code || isNaN(amt) || amt <= 0) {
+        showToast('Enter a valid gift code and ₹ amount');
+        return;
+      }
+      giftCodes.unshift({ code, amount: amt, used: 0, total });
+      document.getElementById('newGiftCodeInput').value = '';
+      document.getElementById('newGiftAmtInput').value = '';
+      const totalEl = document.getElementById('newGiftTotalInput');
+      if (totalEl) totalEl.value = '';
+      renderGiftCodesList();
+      if (typeof window.pushGiftCodesToRTDB === 'function') {
+        window.pushGiftCodesToRTDB(giftCodes);
+      }
+      publishAdminBridgeState(`Created Gift Code ${code}`);
+      showToast(`Active Gift Code ${code} (₹${amt}, max ${total}) created!`);
+    }
+
+    function deleteGiftCode(idx) {
+      const removed = giftCodes.splice(idx, 1)[0];
+      renderGiftCodesList();
+      if (typeof window.pushGiftCodesToRTDB === 'function') {
+        window.pushGiftCodesToRTDB(giftCodes);
+      }
+      publishAdminBridgeState(`Deleted Gift Code ${removed?.code || ''}`);
+      if (removed) showToast(`Deleted gift code ${removed.code}`);
+    }
+
+    function quickAdjustEditWallet(delta) {
+      const inp = document.getElementById('editMainWalletInput');
+      if (!inp) return;
+      const cur = parseFloat(inp.value) || 0;
+      inp.value = Math.max(0, +(cur + Number(delta)).toFixed(2));
+    }
+
+    function publishBroadcastNotice() {
+      const inp = document.getElementById('adminBroadcastInput');
+      const statusEl = document.getElementById('adminBroadcastStatus');
+      const msg = (inp?.value || '').trim();
+      if (!msg) {
+        showToast('Please enter a notice message first');
+        return;
+      }
+      if (statusEl) statusEl.textContent = `Active Notice: ${msg}`;
+      if (typeof window.pushNoticeToRTDB === 'function') {
+        window.pushNoticeToRTDB(msg);
+      }
+      publishAdminBridgeState('Published Live Notice');
+      if (inp) inp.value = '';
+      showToast('Live broadcast notice pushed to RTDB!');
+    }
+
+    function exportFinanceCsv() {
+      const lines = [
+        ['Type', 'ID', 'UID', 'Method_Or_Details', 'Amount', 'Status', 'Time'].join(',')
+      ];
+      depositQueue.forEach(d => {
+        const amt = Number(d.baseAmt ?? d.amount ?? 0);
+        lines.push(['Deposit', d.orderId || '', d.uid || '', d.method || 'UPI-QR', amt, d.status || '', ''].join(','));
+      });
+      withdrawalQueue.forEach(w => {
+        const dest = `"${String(formatWithdrawalDestination(w)).replace(/"/g, '""')}"`;
+        lines.push(['Withdrawal', w.withdrawId || '', w.uid || '', dest, Number(w.amount || 0), w.status || '', `"${w.time || ''}"`].join(','));
+      });
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `YaarWin_Finance_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Finance CSV report downloaded!');
+    }
+
+    // ==================== SOUND ALERT (WEB AUDIO API) ====================
+    function updateSoundAlertButtonUI() {
+      const btn = document.getElementById('soundAlertToggleBtn');
+      const icon = document.getElementById('soundAlertIcon');
+      const label = document.getElementById('soundAlertLabel');
+      if (!btn || !icon || !label) return;
+      if (adminSoundAlertOn) {
+        btn.className = 'bg-emerald-50 hover:bg-emerald-100 text-[#0b8a49] border border-emerald-200 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95';
+        icon.textContent = '🔔';
+        label.textContent = 'Alert ON';
+      } else {
+        btn.className = 'bg-slate-100 hover:bg-slate-200 text-slate-500 border border-slate-200 text-xs font-extrabold px-3 py-2 rounded-xl flex items-center gap-1.5 transition active:scale-95';
+        icon.textContent = '🔕';
+        label.textContent = 'Muted';
+      }
+    }
+
+    function playAdminAlertChime(kind) {
+      if (!adminSoundAlertOn) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const freqs = kind === 'withdraw' ? [660, 880, 784] : [523.25, 659.25, 783.99];
+        freqs.forEach((f, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + i * 0.11);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.11);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + i * 0.11 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.11 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.11);
+          osc.stop(now + i * 0.11 + 0.27);
+        });
+        setTimeout(() => { try { ctx.close(); } catch (_) {} }, 1000);
+      } catch (_) {}
+    }
+
+    function toggleAdminSoundAlerts() {
+      adminSoundAlertOn = !adminSoundAlertOn;
+      try { localStorage.setItem(SOUND_PREF_KEY, adminSoundAlertOn ? '1' : '0'); } catch (_) {}
+      updateSoundAlertButtonUI();
+      if (adminSoundAlertOn) {
+        playAdminAlertChime('deposit');
+        showToast('Deposit & Withdrawal sound alerts ON!');
+      } else {
+        showToast('Sound alerts muted.');
+      }
+    }
+
+    // ==================== ADMIN AUTH HANDLERS ====================
+    async function handleAdminLoginSubmit(event) {
+      event.preventDefault();
+      const email = (document.getElementById('adminLoginEmail')?.value || '').trim();
+      const pw = document.getElementById('adminLoginPassword')?.value || '';
+      const errBox = document.getElementById('adminLoginError');
+      const btn = document.getElementById('adminLoginSubmitBtn');
+      if (errBox) errBox.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
+      try {
+        await window.adminSignInWithEmail(email, pw);
+        const pwInput = document.getElementById('adminLoginPassword');
+        if (pwInput) pwInput.value = '';
+      } catch (err) {
+        let msg = 'Login fail hua. Email/password check karein.';
+        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+          msg = 'Galat email ya password hai.';
+        } else if (err.code === 'auth/network-request-failed') {
+          msg = 'Network blocked (auth/network-request-failed). Preview iframe ke bahar naye tab me kholein.';
+        }
+        if (errBox) {
+          errBox.textContent = msg;
+          errBox.classList.remove('hidden');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Sign In to Admin Panel'; }
+      }
+    }
+
+    async function handleAdminLogout() {
+      try {
+        await window.adminSignOut();
+        showToast('Admin signed out.');
+      } catch (_) {
+        showToast('Logout me error aaya.');
+      }
+    }
+
+    async function handleClaimSuperAdmin() {
+      const btn = document.getElementById('adminClaimBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Setting up Super Admin...'; }
+      try {
+        await window.claimFirstSuperAdmin();
+        showToast('Super Admin access claimed successfully!');
+      } catch (err) {
+        showToast(err.message || 'Super Admin claim fail hua.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = 'Claim Super Admin Access'; }
+      }
+    }
+
+    function copyAdminDeniedUid() {
+      const uid = document.getElementById('adminDeniedUid')?.textContent || '';
+      if (!uid || uid === '-') return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(uid).then(() => showToast('UID copied!')).catch(() => {});
+      }
+    }
+
+    // ==================== HISTORY & AUDIT PAGE ====================
+    function switchHistoryTab(tab) {
+      activeHistoryTab = tab;
+      document.querySelectorAll('.hist-tab-btn').forEach(btn => {
+        const isCurrent = btn.getAttribute('data-hist-tab') === tab;
+        btn.className = isCurrent
+          ? 'hist-tab-btn bg-[#12c269] text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition'
+          : 'hist-tab-btn text-slate-600 hover:bg-white/80 text-xs font-bold px-3 py-1.5 rounded-lg transition';
+      });
+      document.getElementById('histTabRounds')?.classList.toggle('hidden', tab !== 'rounds');
+      document.getElementById('histTabBets')?.classList.toggle('hidden', tab !== 'bets');
+      document.getElementById('histTabTransactions')?.classList.toggle('hidden', tab !== 'transactions');
+      renderHistoryAuditView();
+    }
+
+    function openUserHistory(uid) {
+      switchAdminPage('history');
+      const inp = document.getElementById('historySearchInput');
+      if (inp) inp.value = uid;
+      switchHistoryTab('bets');
+    }
+
+    function clearHistoryFilters() {
+      const m = document.getElementById('historyModeFilter');
+      const s = document.getElementById('historySearchInput');
+      if (m) m.value = 'ALL';
+      if (s) s.value = '';
+      renderHistoryAuditView();
+    }
+
+    function renderAuditProfitKPIs() {
+      const appDep = depositQueue
+        .filter(d => d.status === 'Approved' || d.status === 'Success')
+        .reduce((s, d) => s + Number(d.baseAmt ?? d.amount ?? 0), 0);
+      const paidWd = withdrawalQueue
+        .filter(w => w.status === 'Paid' || w.status === 'Approved')
+        .reduce((s, w) => s + Number(w.amount || 0), 0);
+      const totalBets = allUserBetsFlat.reduce((s, b) => s + Number(b.amount || 0), 0);
+      const totalPayouts = allUserBetsFlat.reduce((s, b) => s + Number(b.payout || 0), 0);
+      const netHouse = totalBets - totalPayouts;
+
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('auditApprovedDep', formatINR(appDep));
+      setTxt('auditPaidWd', formatINR(paidWd));
+      setTxt('auditTotalBets', formatINR(totalBets));
+      setTxt('auditTotalPayouts', formatINR(totalPayouts));
+      setTxt('auditNetProfit', formatINR(netHouse));
+    }
+
+    function renderHistoryAuditView() {
+      const modeFilter = document.getElementById('historyModeFilter')?.value || 'ALL';
+      const q = (document.getElementById('historySearchInput')?.value || '').trim().toLowerCase();
+
+      // Round Results
+      const rBody = document.getElementById('roundHistoryTableBody');
+      if (rBody) {
+        const rows = roundHistoryList.filter(r => {
+          if (modeFilter !== 'ALL' && r.mode !== modeFilter) return false;
+          if (q && !(`${r.mode || ''} ${r.period || ''} ${r.color || ''} ${r.size || ''}`).toLowerCase().includes(q)) return false;
+          return true;
+        }).slice(0, 120);
+
+        rBody.innerHTML = rows.length ? rows.map(r => {
+          const ts = r.createdAt ? new Date(Number(r.createdAt)).toLocaleString() : '-';
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2.5 px-3.5 font-bold text-slate-800">${escapeHtml(r.mode || '-')}</td>
+              <td class="py-2.5 px-3.5 font-mono text-[11px] text-slate-700">${escapeHtml(r.period || '-')}</td>
+              <td class="py-2.5 px-3.5"><span class="inline-flex w-7 h-7 items-center justify-center rounded-full bg-slate-900 text-white font-black text-xs">${escapeHtml(r.number ?? '-')}</span></td>
+              <td class="py-2.5 px-3.5 font-bold text-slate-700">${escapeHtml(r.size || '-')}</td>
+              <td class="py-2.5 px-3.5 font-bold text-slate-700">${escapeHtml(r.color || '-')}</td>
+              <td class="py-2.5 px-3.5 text-right text-[11px] text-slate-400">${escapeHtml(ts)}</td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">No round results recorded yet.</td></tr>`;
+      }
+
+      // Player Bets
+      const bBody = document.getElementById('playerBetsTableBody');
+      if (bBody) {
+        const rows = allUserBetsFlat.filter(b => {
+          if (modeFilter !== 'ALL' && b.mode !== modeFilter) return false;
+          if (q && !(`${b.uid || ''} ${b.mode || ''} ${b.period || ''} ${b.value || ''} ${b.status || ''}`).toLowerCase().includes(q)) return false;
+          return true;
+        }).slice(0, 150);
+
+        bBody.innerHTML = rows.length ? rows.map(b => {
+          const st = b.status || 'Pending';
+          const badge = st === 'Win'
+            ? 'bg-emerald-50 text-[#12c269] border border-emerald-200'
+            : (st === 'Lose' ? 'bg-rose-50 text-rose-600 border border-rose-200' : 'bg-amber-50 text-amber-600 border border-amber-200');
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2.5 px-3.5 font-mono text-[11px] font-bold text-slate-700">${escapeHtml(String(b.uid || '').slice(0, 12))}</td>
+              <td class="py-2.5 px-3.5"><div class="font-bold text-slate-800">${escapeHtml(b.mode || '-')}</div><div class="text-[10px] font-mono text-slate-400">${escapeHtml(b.period || '-')}</div></td>
+              <td class="py-2.5 px-3.5 font-bold text-slate-700">${escapeHtml(b.value || b.type || '-')}</td>
+              <td class="py-2.5 px-3.5 font-extrabold text-slate-800">${formatINR(b.amount)}</td>
+              <td class="py-2.5 px-3.5 font-extrabold text-[#12c269]">${formatINR(b.payout || 0)}</td>
+              <td class="py-2.5 px-3.5"><span class="${badge} text-[10px] font-extrabold px-2 py-0.5 rounded-full">${escapeHtml(st)}</span></td>
+              <td class="py-2.5 px-3.5 text-right text-[11px] text-slate-400">${escapeHtml(b.time || '-')}</td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400 font-semibold">No player bets matched.</td></tr>`;
+      }
+
+      // Transactions
+      const tBody = document.getElementById('transactionsAuditTableBody');
+      if (tBody) {
+        const rows = allTransactionsFlat.filter(t => {
+          if (q && !(`${t.uid || ''} ${t.title || ''} ${t.amount || ''} ${t.type || ''}`).toLowerCase().includes(q)) return false;
+          return true;
+        }).slice(0, 150);
+
+        tBody.innerHTML = rows.length ? rows.map(t => {
+          const isCredit = t.type === 'credit';
+          return `
+            <tr class="hover:bg-slate-50/80">
+              <td class="py-2.5 px-3.5 font-mono text-[11px] font-bold text-slate-700">${escapeHtml(String(t.uid || '').slice(0, 12))}</td>
+              <td class="py-2.5 px-3.5 font-bold text-slate-800">${escapeHtml(t.title || '-')}</td>
+              <td class="py-2.5 px-3.5"><span class="${isCredit ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'} text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase">${escapeHtml(t.type || 'log')}</span></td>
+              <td class="py-2.5 px-3.5 font-extrabold ${isCredit ? 'text-[#12c269]' : 'text-rose-600'}">${escapeHtml(t.amount || '-')}</td>
+              <td class="py-2.5 px-3.5 text-right text-[11px] text-slate-400">${escapeHtml(t.time || '-')}</td>
+            </tr>
+          `;
+        }).join('') : `<tr><td colspan="5" class="py-8 text-center text-slate-400 font-semibold">No transactions recorded yet.</td></tr>`;
+      }
+    }
+
+    // ==================== FORCE UPDATE & ADMIN MANAGER ====================
+    async function pushForceWebsiteUpdate() {
+      const ver = (document.getElementById('forceUpdateVersionInput')?.value || '').trim();
+      const note = (document.getElementById('forceUpdateNoteInput')?.value || '').trim();
+      if (!ver) {
+        showToast('Please enter a new build version (e.g. 2026.12.25.2)');
+        return;
+      }
+      try {
+        await window.pushForceUpdateToRTDB(ver, note);
+        showToast(`Force update (${ver}) pushed to all online users!`);
+        const noteEl = document.getElementById('forceUpdateNoteInput');
+        if (noteEl) noteEl.value = '';
+      } catch (err) {
+        showToast(`Force update fail hua: ${err.message || 'error'}`);
+      }
+    }
+
+    // ==================== APK MANAGER HANDLERS ====================
+    function openApkManagerSection() {
+      switchAdminPage('payment');
+      setTimeout(() => {
+        document.getElementById('apkManagerCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+
+    function buildGithubApkLink(mode) {
+      const repo = (document.getElementById('ghApkRepoInput')?.value || '').trim().replace(/^\/+|\/+$/g, '');
+      const file = (document.getElementById('ghApkFileInput')?.value || 'YaarWin.apk').trim().replace(/^\/+/, '');
+      const tag = (document.getElementById('ghApkTagInput')?.value || '').trim();
+      if (!repo) {
+        showToast('Pehle apna GitHub repo name enter karein');
+        return;
+      }
+      const user = 'akkubhai0111989-wq';
+      let url = '';
+      if (mode === 'release') {
+        const useTag = tag || (document.getElementById('apkVersionInput')?.value || 'v1.0.0').trim();
+        url = `https://github.com/${user}/${repo}/releases/download/${encodeURIComponent(useTag)}/${encodeURIComponent(file)}`;
+      } else {
+        url = `https://${user}.github.io/${repo}/${encodeURIComponent(file)}`;
+      }
+      const inp = document.getElementById('apkDownloadUrlInput');
+      if (inp) inp.value = url;
+      showToast('GitHub APK URL ready! Ab "Publish APK" button dabayein.');
+    }
+
+    async function saveApkConfig() {
+      const appName = (document.getElementById('apkAppNameInput')?.value || '').trim() || 'YaarWin Official App';
+      const version = (document.getElementById('apkVersionInput')?.value || '').trim() || 'v1.0.0';
+      const fileSize = (document.getElementById('apkFileSizeInput')?.value || '').trim() || '-- MB';
+      const minAndroid = (document.getElementById('apkMinAndroidInput')?.value || '').trim() || '7.0+';
+      const downloadUrl = (document.getElementById('apkDownloadUrlInput')?.value || '').trim();
+      const webUrl = (document.getElementById('apkWebUrlInput')?.value || '').trim() || 'https://akkubhai0111989-wq.github.io/';
+      const releaseNotes = (document.getElementById('apkReleaseNotesInput')?.value || '').trim();
+      const enabled = Boolean(document.getElementById('apkEnabledToggle')?.checked);
+
+      if (!downloadUrl) {
+        showToast('Please enter a valid APK Download URL');
+        return;
+      }
+      try {
+        await window.pushApkConfigToRTDB({
+          appName,
+          version,
+          fileSize,
+          minAndroid,
+          downloadUrl,
+          webUrl,
+          releaseNotes,
+          enabled
+        });
+        showToast(`APK (${version}) live published to download page!`);
+      } catch (err) {
+        showToast(`APK publish fail: ${err.message || 'permission error'}`);
+      }
+    }
+
+    async function resetApkDownloadCounter() {
+      try {
+        await window.resetApkDownloadCountInRTDB();
+        const pill = document.getElementById('adminApkDownloadCountPill');
+        if (pill) pill.textContent = '0 Downloads';
+        showToast('APK download counter reset to 0!');
+      } catch (err) {
+        showToast(`Reset fail: ${err.message || 'permission error'}`);
+      }
+    }
+
+    function renderAdminsList() {
+      const container = document.getElementById('adminListContainer');
+      if (!container) return;
+      if (!adminsList.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-3">No admins loaded yet.</p>`;
+        return;
+      }
+      container.innerHTML = adminsList.map(a => {
+        const isSelf = a.uid === window.currentAdminUid;
+        const safeUid = escapeHtml(a.uid || '');
+        return `
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold text-slate-800 truncate">${escapeHtml(a.email || a.uid || '-')}</span>
+                <span class="bg-emerald-100 text-[#0b8a49] text-[9px] font-black px-1.5 py-0.5 rounded uppercase shrink-0">${escapeHtml(a.role || 'admin')}</span>
+              </div>
+              <p class="text-[10px] font-mono text-slate-400 truncate">${safeUid}</p>
+            </div>
+            ${isSelf
+              ? `<span class="text-[10px] font-extrabold text-slate-400 shrink-0 px-2">You</span>`
+              : `<button onclick="removeAdminUser('${safeUid}')" class="bg-rose-50 hover:bg-rose-500 text-rose-600 hover:text-white border border-rose-200 text-[10px] font-bold px-2.5 py-1 rounded-lg shrink-0 transition">Remove</button>`}
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function addAdminUser() {
+      const uid = (document.getElementById('newAdminUidInput')?.value || '').trim();
+      const email = (document.getElementById('newAdminEmailInput')?.value || '').trim();
+      const role = document.getElementById('newAdminRoleSelect')?.value || 'admin';
+      if (!uid) {
+        showToast('Please enter a Firebase Auth UID');
+        return;
+      }
+      try {
+        await window.addAdminAccessToRTDB(uid, email, role);
+        document.getElementById('newAdminUidInput').value = '';
+        document.getElementById('newAdminEmailInput').value = '';
+        showToast(`Admin UID ${uid.slice(0, 8)} added!`);
+      } catch (err) {
+        showToast(`Add admin fail: ${err.message || 'error'}`);
+      }
+    }
+
+    async function removeAdminUser(uid) {
+      if (!uid || uid === window.currentAdminUid) return;
+      try {
+        await window.removeAdminAccessFromRTDB(uid);
+        showToast(`Removed admin ${uid.slice(0, 8)}`);
+      } catch (err) {
+        showToast(`Remove fail: ${err.message || 'error'}`);
+      }
+    }
+
+    // ==================== INITIALIZATION ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      updateSoundAlertButtonUI();
+      renderNumberLockGrid();
+      renderBetPoolsUI();
+      updateControllerDisplay();
+      renderUsersTable();
+      renderDepositsTable();
+      renderWithdrawalsTable();
+      renderGiftCodesList();
+      renderHistoryAuditView();
+      renderAuditProfitKPIs();
+      renderAdminsList();
+      updateAdminQrPreview();
+      recalculateDashboardStats();
+      startAdminLiveTickers();
+      initAdminUserBridge();
+    });
+  </script>
+</body>
+</html>
