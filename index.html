@@ -465,6 +465,9 @@
               <button onclick="switchAdminPage('payment')" class="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
                 🚀 Force Update
               </button>
+              <button onclick="openMaintenanceSection()" id="dashMaintenanceBtn" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+                🛠️ Maintenance: <span id="dashMaintenancePill">OFF</span>
+              </button>
               <button onclick="openApkManagerSection()" class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
                 📱 APK Manager
               </button>
@@ -927,6 +930,48 @@
           </div>
         </div>
 
+        <!-- ==================== MAINTENANCE MODE CONTROL ==================== -->
+        <div id="maintenanceControlCard" class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-800">🛠️ Website Maintenance Mode</h2>
+              <p class="text-xs text-slate-400">ON karte hi sabhi users ko real-time Maintenance screen dikhegi (wallet balance 100% safe rahega)</p>
+            </div>
+            <div class="flex items-center gap-2.5 shrink-0">
+              <span id="adminMaintenanceStatusPill" class="bg-emerald-50 text-[#0b8a49] border border-emerald-200 text-[11px] font-black px-3 py-1 rounded-full">● SITE LIVE</span>
+              <label class="inline-flex items-center gap-2 cursor-pointer select-none bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                <input id="maintenanceEnabledToggle" type="checkbox" onchange="quickToggleMaintenance(this.checked)" class="w-4 h-4 accent-rose-600" />
+                <span class="text-xs font-extrabold text-slate-700">Maintenance ON</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Heading / Title</label>
+              <input id="maintenanceTitleInput" type="text" value="Under Maintenance" placeholder="Under Maintenance" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold text-slate-600 mb-1">Estimated Return Time / ETA (Optional)</label>
+              <input id="maintenanceEtaInput" type="text" placeholder="e.g. 30 Minutes • 6:00 PM IST" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Message (Shown to Users)</label>
+            <textarea id="maintenanceMsgInput" rows="2" placeholder="Website abhi upgrade ho rahi hai. Thodi der baad dubara try karein — aapka balance poori tarah safe hai." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-slate-800 focus:outline-none focus:border-[#12c269] focus:bg-white resize-none">Website abhi upgrade ho rahi hai. Thodi der baad dubara try karein — aapka balance poori tarah safe hai.</textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button type="button" onclick="saveMaintenanceSettings()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold shadow-xs transition">
+              Save Maintenance Settings
+            </button>
+            <button type="button" id="maintenanceActionBtn" onclick="toggleMaintenanceActionBtn()" class="flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs transition">
+              Enable Maintenance Mode
+            </button>
+          </div>
+        </div>
+
         <!-- Force Website Update & Admin Access Manager -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-xs space-y-4">
@@ -1202,7 +1247,8 @@
       get,
       update,
       remove,
-      onValue
+      onValue,
+      runTransaction
     } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
     import {
       getAuth,
@@ -1233,6 +1279,7 @@
 
     const connectedRef = ref(db, ".info/connected");
     const liveStateRef = ref(db, "yaarwin/liveState");
+    const liveLocksRef = ref(db, "yaarwin/liveState/locks");
     const qrConfigRef = ref(db, "yaarwin/qrConfig");
     const withdrawalsRef = ref(db, "yaarwin/withdrawals");
     const depositsRef = ref(db, "yaarwin/deposits");
@@ -1244,12 +1291,22 @@
     const userBetsRef = ref(db, "yaarwin/userBets");
     const transactionsRef = ref(db, "yaarwin/transactions");
     const buildMetaRef = ref(db, "yaarwin/buildMeta");
+    const maintenanceRef = ref(db, "yaarwin/maintenance");
     const apkConfigRef = ref(db, "yaarwin/apkConfig");
     const adminsRef = ref(db, "yaarwin/admins");
 
     let adminUnsubs = [];
     let currentAdminUser = null;
     window.currentAdminUid = "";
+
+    // Live Firebase server time offset for exact Admin <-> User WinGo timer lockstep
+    window.serverTimeOffsetMs = 0;
+    onValue(ref(db, ".info/serverTimeOffset"), (snap) => {
+      const off = Number(snap.val());
+      if (Number.isFinite(off)) {
+        window.serverTimeOffsetMs = off;
+      }
+    });
 
     onValue(connectedRef, (snap) => {
       const isConnected = snap.val() === true;
@@ -1312,10 +1369,19 @@
         }
       }));
 
+      adminUnsubs.push(onValue(liveLocksRef, (snap) => {
+        const locks = snap.val() || {};
+        if (typeof window.applyRemoteLocksToAdmin === "function") {
+          window.applyRemoteLocksToAdmin(locks);
+        }
+      }));
+
       adminUnsubs.push(onValue(liveStateRef, (snap) => {
         const remote = snap.val();
         if (!remote) return;
-        localStorage.setItem("yaarwin_live_bridge_v1", JSON.stringify(remote));
+        if (remote.maintenance && typeof window.applyRemoteMaintenanceToAdmin === "function") {
+          window.applyRemoteMaintenanceToAdmin(remote.maintenance);
+        }
         if (remote.source !== "admin" && typeof window.applyBridgeStateToAdmin === "function") {
           window.applyBridgeStateToAdmin(remote);
         } else if (remote.source === "admin" && remote.betPools && typeof window.applyRemoteBetPoolsOnly === "function") {
@@ -1375,6 +1441,13 @@
         const meta = snap.val();
         if (typeof window.applyRemoteBuildMeta === "function") {
           window.applyRemoteBuildMeta(meta);
+        }
+      }));
+
+      adminUnsubs.push(onValue(maintenanceRef, (snap) => {
+        const m = snap.val();
+        if (typeof window.applyRemoteMaintenanceToAdmin === "function") {
+          window.applyRemoteMaintenanceToAdmin(m);
         }
       }));
 
@@ -1526,6 +1599,31 @@
       });
     };
 
+    window.pushMaintenanceToRTDB = async function (payload) {
+      const ts = Date.now();
+      const data = {
+        enabled: Boolean(payload && payload.enabled),
+        title: String((payload && payload.title) || "Under Maintenance").trim(),
+        message: String((payload && payload.message) || "Website abhi upgrade ho rahi hai. Thodi der baad dubara try karein — aapka balance poori tarah safe hai.").trim(),
+        eta: String((payload && payload.eta) || "").trim(),
+        updatedAt: ts,
+        updatedBy: currentAdminUser?.email || window.currentAdminUid || "admin"
+      };
+      // Write to liveState/maintenance (works immediately with existing rules) AND yaarwin/maintenance (works before login once rules are updated)
+      const tasks = [
+        update(liveStateRef, {
+          source: "admin",
+          updatedAt: ts,
+          maintenance: data
+        }),
+        set(maintenanceRef, data).catch((err) => {
+          console.warn("yaarwin/maintenance write skipped (update RTDB rules for logged-out users):", err);
+        })
+      ];
+      await Promise.all(tasks);
+      return data;
+    };
+
     window.pushApkConfigToRTDB = async function (payload) {
       return update(apkConfigRef, {
         ...payload,
@@ -1564,6 +1662,75 @@
       }).catch((err) => console.error("Admin RTDB QR push error:", err));
     };
 
+    window.pushModeLockToRTDB = function (modeKey, lockObj) {
+      if (!modeKey) return Promise.resolve();
+      const payload = {
+        lockedNumber: lockObj && lockObj.lockedNumber !== undefined ? lockObj.lockedNumber : null,
+        lockedSize: lockObj && lockObj.lockedSize !== undefined ? lockObj.lockedSize : null,
+        period: lockObj && lockObj.period ? String(lockObj.period) : null,
+        lockedAt: Date.now()
+      };
+      return set(ref(db, `yaarwin/liveState/locks/${modeKey}`), payload)
+        .catch((err) => {
+          console.error("Admin lock push error:", err);
+          throw err;
+        });
+    };
+
+    window.grantSpinCreditsForDepositInRTDB = async function (uid, orderId, baseAmt) {
+      if (!uid || !orderId || !baseAmt || Number(baseAmt) <= 0) return null;
+      const amt = Number(baseAmt);
+      const userRef = ref(db, `yaarwin/users/${uid}`);
+      let granted = null;
+      await runTransaction(userRef, (curr) => {
+        if (!curr || typeof curr !== "object") return curr;
+        const sd = (curr.spinData && typeof curr.spinData === "object") ? { ...curr.spinData } : {};
+        const processed = (sd.processedDeposits && typeof sd.processedDeposits === "object") ? { ...sd.processedDeposits } : {};
+        if (processed[orderId]) return;
+        processed[orderId] = amt;
+        let t1 = Number(sd.t1 || 0);
+        let t2 = Number(sd.t2 || 0);
+        let t3 = Number(sd.t3 || 0);
+        let carryover = Number(sd.carryover || 0);
+        let addedLabel = "";
+
+        if (amt >= 1000) {
+          t3 += 15;
+          addedLabel = "15 spins (₹45–₹60)";
+        } else if (amt >= 500) {
+          t2 += 10;
+          addedLabel = "10 spins (₹35–₹47)";
+        } else if (amt >= 300) {
+          t1 += 5;
+          addedLabel = "5 spins (₹25–₹35)";
+        } else {
+          carryover = +(carryover + amt).toFixed(2);
+          if (carryover >= 1000) {
+            t3 += 15;
+            carryover = +(carryover - 1000).toFixed(2);
+            addedLabel = "15 spins (₹45–₹60)";
+          } else if (carryover >= 500) {
+            t2 += 10;
+            carryover = +(carryover - 500).toFixed(2);
+            addedLabel = "10 spins (₹35–₹47)";
+          } else if (carryover >= 300) {
+            t1 += 5;
+            carryover = +(carryover - 300).toFixed(2);
+            addedLabel = "5 spins (₹25–₹35)";
+          }
+        }
+        const ts = Date.now();
+        granted = { addedLabel, t1, t2, t3, carryover };
+        return {
+          ...curr,
+          spinData: { ...sd, t1, t2, t3, carryover, processedDeposits: processed, updatedAt: ts },
+          rtdbSyncedAt: ts,
+          updatedAt: ts
+        };
+      });
+      return granted;
+    };
+
     window.pushAdminStateToRTDB = function (stateObj) {
       if (!stateObj) return;
       const patch = {
@@ -1571,11 +1738,13 @@
         source: "admin",
         updatedAt: Date.now(),
         reason: stateObj.reason || "Admin Sync",
-        locks: stateObj.locks,
         config: stateObj.config,
         qrConfig: stateObj.qrConfig,
         giftCodes: stateObj.giftCodes,
       };
+      if (stateObj.locks && stateObj.includeLocks) {
+        patch.locks = stateObj.locks;
+      }
       if (stateObj.betPools && stateObj.includeBetPools) {
         patch.betPools = stateObj.betPools;
       }
@@ -1904,6 +2073,7 @@
         locksObj[k] = {
           lockedNumber: wingoModes[k].lockedNumber,
           lockedSize: wingoModes[k].lockedSize,
+          period: wingoModes[k].lockedPeriod || null,
         };
       });
 
@@ -1931,6 +2101,7 @@
         },
         giftCodes,
         includeBetPools: Boolean(options.includeBetPools),
+        includeLocks: Boolean(options.includeLocks),
       };
 
       try {
@@ -2095,6 +2266,62 @@
       allTransactionsFlat = flat.reverse();
       renderHistoryAuditView();
     };
+
+    let currentMaintenanceState = {
+      enabled: false,
+      title: 'Under Maintenance',
+      message: 'Website abhi upgrade ho rahi hai. Thodi der baad dubara try karein — aapka balance poori tarah safe hai.',
+      eta: '',
+      updatedAt: 0,
+    };
+
+    window.applyRemoteMaintenanceToAdmin = function (m) {
+      if (!m || typeof m !== 'object') return;
+      if (Number(m.updatedAt || 0) < Number(currentMaintenanceState.updatedAt || 0)) return;
+      currentMaintenanceState = {
+        enabled: Boolean(m.enabled),
+        title: m.title || 'Under Maintenance',
+        message: m.message || 'Website abhi upgrade ho rahi hai. Thodi der baad dubara try karein — aapka balance poori tarah safe hai.',
+        eta: m.eta || '',
+        updatedAt: Number(m.updatedAt || 0),
+      };
+      const toggle = document.getElementById('maintenanceEnabledToggle');
+      const titleInp = document.getElementById('maintenanceTitleInput');
+      const msgInp = document.getElementById('maintenanceMsgInput');
+      const etaInp = document.getElementById('maintenanceEtaInput');
+      if (toggle) toggle.checked = currentMaintenanceState.enabled;
+      if (titleInp && document.activeElement !== titleInp) titleInp.value = currentMaintenanceState.title;
+      if (msgInp && document.activeElement !== msgInp) msgInp.value = currentMaintenanceState.message;
+      if (etaInp && document.activeElement !== etaInp) etaInp.value = currentMaintenanceState.eta;
+      updateMaintenanceStatusUI();
+    };
+
+    function updateMaintenanceStatusUI() {
+      const on = Boolean(currentMaintenanceState.enabled);
+      const pill = document.getElementById('adminMaintenanceStatusPill');
+      const dashPill = document.getElementById('dashMaintenancePill');
+      const dashBtn = document.getElementById('dashMaintenanceBtn');
+      const actBtn = document.getElementById('maintenanceActionBtn');
+
+      if (pill) {
+        pill.textContent = on ? '● MAINTENANCE ON' : '● SITE LIVE';
+        pill.className = on
+          ? 'bg-rose-50 text-rose-600 border border-rose-200 text-[11px] font-black px-3 py-1 rounded-full animate-pulse'
+          : 'bg-emerald-50 text-[#0b8a49] border border-emerald-200 text-[11px] font-black px-3 py-1 rounded-full';
+      }
+      if (dashPill) dashPill.textContent = on ? 'ON' : 'OFF';
+      if (dashBtn) {
+        dashBtn.className = on
+          ? 'bg-rose-600 hover:bg-rose-700 text-white border border-rose-600 text-xs font-extrabold px-3.5 py-2 rounded-xl transition'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-extrabold px-3.5 py-2 rounded-xl transition';
+      }
+      if (actBtn) {
+        actBtn.textContent = on ? 'Turn OFF (Go Live)' : 'Enable Maintenance Mode';
+        actBtn.className = on
+          ? 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-[#12c269] hover:bg-[#0ea85b] text-white text-xs font-extrabold shadow-xs transition'
+          : 'flex-1 sm:flex-none px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs transition';
+      }
+    }
 
     window.applyRemoteBuildMeta = function (meta) {
       currentBuildMeta = meta || null;
@@ -2320,36 +2547,114 @@
       }).join('');
     }
 
-    function lockNumberResult(num) {
-      const st = wingoModes[selectedCtrlMode];
-      st.lockedNumber = num;
-      st.lockedSize = num >= 5 ? 'Big' : 'Small';
+    // ==================== SYNCHRONIZED WINGO SERVER-TIME ENGINE ====================
+    function getServerNowMs() {
+      return Date.now() + (Number(window.serverTimeOffsetMs) || 0);
+    }
+
+    function getSyncedRoundState(durationSec) {
+      const nowSec = Math.floor(getServerNowMs() / 1000);
+      const periodIndex = Math.floor(nowSec / durationSec);
+      const remaining = durationSec - (nowSec % durationSec);
+      const d = new Date(periodIndex * durationSec * 1000);
+      const yyyy = d.getUTCFullYear();
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      const modeTag = durationSec === 30 ? '10005' : durationSec === 60 ? '10001' : durationSec === 180 ? '10002' : '10003';
+      const secOfDay = (periodIndex * durationSec) % 86400;
+      const seq = String(Math.floor(secOfDay / durationSec) + 1).padStart(4, '0');
+      const periodStr = `${yyyy}${mm}${dd}${modeTag}${seq}`;
+      return {
+        periodStr,
+        periodSeq: BigInt(periodStr),
+        remaining,
+      };
+    }
+
+    window.applyRemoteLocksToAdmin = function (locksObj) {
+      if (!locksObj || typeof locksObj !== 'object') return;
+      Object.keys(wingoModes).forEach(modeKey => {
+        const st = wingoModes[modeKey];
+        const l = locksObj[modeKey];
+        if (!l) return;
+        const curPeriod = st.period.toString();
+        const lockPeriodMatches = !l.period || String(l.period) === curPeriod;
+        if (lockPeriodMatches) {
+          st.lockedNumber = (l.lockedNumber !== null && l.lockedNumber !== undefined && l.lockedNumber !== '') ? Number(l.lockedNumber) : null;
+          st.lockedSize = (l.lockedSize === 'Big' || l.lockedSize === 'Small') ? l.lockedSize : null;
+          st.lockedPeriod = l.period ? String(l.period) : null;
+        } else {
+          st.lockedNumber = null;
+          st.lockedSize = null;
+          st.lockedPeriod = null;
+        }
+      });
       updateControllerDisplay();
       renderNumberLockGrid();
-      publishAdminBridgeState(`Locked ${selectedCtrlMode} Number ${num}`);
-      showToast(`Locked ${selectedCtrlMode} result: ${num} (${st.lockedSize})`);
+    };
+
+    function lockNumberResult(num) {
+      const st = wingoModes[selectedCtrlMode];
+      const targetPeriod = st.period.toString();
+      st.lockedNumber = num;
+      st.lockedSize = num >= 5 ? 'Big' : 'Small';
+      st.lockedPeriod = targetPeriod;
+      updateControllerDisplay();
+      renderNumberLockGrid();
+      const lockPayload = {
+        lockedNumber: num,
+        lockedSize: st.lockedSize,
+        period: targetPeriod,
+      };
+      if (typeof window.pushModeLockToRTDB === 'function') {
+        window.pushModeLockToRTDB(selectedCtrlMode, lockPayload)
+          .then(() => showToast(`LOCKED ${selectedCtrlMode} (#${targetPeriod.slice(-4)}): ${num} (${st.lockedSize})`))
+          .catch((err) => showToast(`Lock RTDB error: ${err?.message || 'Check rules'}`));
+      } else {
+        showToast(`Locked ${selectedCtrlMode} result: ${num} (${st.lockedSize})`);
+      }
+      publishAdminBridgeState(`Locked ${selectedCtrlMode} Number ${num}`, { includeLocks: false });
     }
 
     function lockSizeResult(sizeVal) {
       const st = wingoModes[selectedCtrlMode];
+      const targetPeriod = st.period.toString();
       st.lockedSize = sizeVal;
       if (st.lockedNumber !== null) {
         const numSize = st.lockedNumber >= 5 ? 'Big' : 'Small';
         if (numSize !== sizeVal) st.lockedNumber = null;
       }
+      st.lockedPeriod = targetPeriod;
       updateControllerDisplay();
       renderNumberLockGrid();
-      publishAdminBridgeState(`Locked ${selectedCtrlMode} Size ${sizeVal}`);
-      showToast(`Locked ${selectedCtrlMode} size: ${sizeVal.toUpperCase()}`);
+      const lockPayload = {
+        lockedNumber: st.lockedNumber,
+        lockedSize: st.lockedSize,
+        period: targetPeriod,
+      };
+      if (typeof window.pushModeLockToRTDB === 'function') {
+        window.pushModeLockToRTDB(selectedCtrlMode, lockPayload)
+          .then(() => showToast(`LOCKED ${selectedCtrlMode} (#${targetPeriod.slice(-4)}): ${sizeVal.toUpperCase()}`))
+          .catch((err) => showToast(`Lock RTDB error: ${err?.message || 'Check rules'}`));
+      } else {
+        showToast(`Locked ${selectedCtrlMode} size: ${sizeVal.toUpperCase()}`);
+      }
+      publishAdminBridgeState(`Locked ${selectedCtrlMode} Size ${sizeVal}`, { includeLocks: false });
     }
 
     function resetToAutoRandom() {
       const st = wingoModes[selectedCtrlMode];
+      const targetPeriod = st.period.toString();
       st.lockedNumber = null;
       st.lockedSize = null;
+      st.lockedPeriod = null;
       updateControllerDisplay();
       renderNumberLockGrid();
-      publishAdminBridgeState(`Reset ${selectedCtrlMode} to Auto-Random`);
+      if (typeof window.pushModeLockToRTDB === 'function') {
+        window.pushModeLockToRTDB(selectedCtrlMode, { lockedNumber: null, lockedSize: null, period: targetPeriod })
+          .catch(() => {});
+      }
+      publishAdminBridgeState(`Reset ${selectedCtrlMode} to Auto-Random`, { includeLocks: false });
       showToast(`${selectedCtrlMode} reset to Auto-Random mode`);
     }
 
@@ -2362,38 +2667,55 @@
       lockNumberResult(lowestObj.num);
     }
 
-    function startAdminLiveTickers() {
-      setInterval(() => {
-        Object.keys(wingoModes).forEach(modeKey => {
-          const st = wingoModes[modeKey];
-          st.remaining -= 1;
-          if (st.remaining <= 0) {
-            st.remaining = st.duration;
-            st.period += 1n;
+    function syncAdminModeClocks() {
+      let rolledSelected = false;
+      Object.keys(wingoModes).forEach(modeKey => {
+        const st = wingoModes[modeKey];
+        const prevPeriodStr = st.period.toString();
+        const synced = getSyncedRoundState(st.duration);
+        st.remaining = synced.remaining;
+        st.period = synced.periodSeq;
+
+        // Expire previous round's lock once period rolls over (keeps lock live for entire draw)
+        if (synced.periodStr !== prevPeriodStr) {
+          if (st.lockedPeriod && st.lockedPeriod !== synced.periodStr) {
             st.lockedNumber = null;
             st.lockedSize = null;
+            st.lockedPeriod = null;
           }
-        });
-
-        const t30 = formatMMSS(wingoModes['WinGo 30sec'].remaining);
-        document.getElementById('globalHeaderTimer').textContent = t30;
-        const inline30 = document.getElementById('inline30sTimer');
-        if (inline30) inline30.textContent = t30;
-
-        document.getElementById('dashTimer30s').textContent = t30;
-        document.getElementById('dashPeriod30s').textContent = wingoModes['WinGo 30sec'].period.toString();
-        document.getElementById('dashTimer1m').textContent = formatMMSS(wingoModes['WinGo 1Min'].remaining);
-        document.getElementById('dashPeriod1m').textContent = wingoModes['WinGo 1Min'].period.toString();
-        document.getElementById('dashTimer3m').textContent = formatMMSS(wingoModes['WinGo 3Min'].remaining);
-        document.getElementById('dashPeriod3m').textContent = wingoModes['WinGo 3Min'].period.toString();
-        document.getElementById('dashTimer5m').textContent = formatMMSS(wingoModes['WinGo 5Min'].remaining);
-        document.getElementById('dashPeriod5m').textContent = wingoModes['WinGo 5Min'].period.toString();
-
-        updateControllerDisplay();
-        if (wingoModes[selectedCtrlMode].remaining === wingoModes[selectedCtrlMode].duration) {
-          renderNumberLockGrid();
+          if (modeKey === selectedCtrlMode) rolledSelected = true;
         }
-      }, 1000);
+      });
+
+      const t30 = formatMMSS(wingoModes['WinGo 30sec'].remaining);
+      document.getElementById('globalHeaderTimer').textContent = t30;
+      const inline30 = document.getElementById('inline30sTimer');
+      if (inline30) inline30.textContent = t30;
+
+      document.getElementById('dashTimer30s').textContent = t30;
+      document.getElementById('dashPeriod30s').textContent = wingoModes['WinGo 30sec'].period.toString();
+      document.getElementById('dashTimer1m').textContent = formatMMSS(wingoModes['WinGo 1Min'].remaining);
+      document.getElementById('dashPeriod1m').textContent = wingoModes['WinGo 1Min'].period.toString();
+      document.getElementById('dashTimer3m').textContent = formatMMSS(wingoModes['WinGo 3Min'].remaining);
+      document.getElementById('dashPeriod3m').textContent = wingoModes['WinGo 3Min'].period.toString();
+      document.getElementById('dashTimer5m').textContent = formatMMSS(wingoModes['WinGo 5Min'].remaining);
+      document.getElementById('dashPeriod5m').textContent = wingoModes['WinGo 5Min'].period.toString();
+
+      updateControllerDisplay();
+      if (rolledSelected) {
+        renderNumberLockGrid();
+      }
+    }
+
+    function startAdminLiveTickers() {
+      syncAdminModeClocks();
+      let lastKey = '';
+      setInterval(() => {
+        const key = `${Math.floor(getServerNowMs() / 1000)}`;
+        if (key === lastKey) return;
+        lastKey = key;
+        syncAdminModeClocks();
+      }, 250);
     }
 
     // ==================== PAGE 3: USERS & WALLETS ====================
@@ -2680,6 +3002,15 @@
           }
         }
         const commPct = Number(paymentConfig.referralPercent ?? 5);
+        if (item.uid && typeof window.grantSpinCreditsForDepositInRTDB === 'function') {
+          window.grantSpinCreditsForDepositInRTDB(item.uid, orderId, baseAmt)
+            .then((res) => {
+              if (res && res.addedLabel) {
+                showToast(`Spin Wheel unlocked for user: ${res.addedLabel}!`);
+              }
+            })
+            .catch((err) => console.warn('Spin credit grant skipped:', err));
+        }
         if (!item.referralRewarded && item.uid && commPct > 0 && typeof window.creditReferralCommissionInRTDB === 'function') {
           item.referralRewarded = true;
           window.creditReferralCommissionInRTDB(item.uid, orderId, baseAmt, commPct)
@@ -3251,6 +3582,46 @@
       } catch (err) {
         showToast(`Force update fail hua: ${err.message || 'error'}`);
       }
+    }
+
+    // ==================== MAINTENANCE MODE HANDLERS ====================
+    function openMaintenanceSection() {
+      switchAdminPage('payment');
+      setTimeout(() => {
+        document.getElementById('maintenanceControlCard')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+    }
+
+    function readMaintenanceForm(overrideEnabled) {
+      const enabled = overrideEnabled !== undefined
+        ? Boolean(overrideEnabled)
+        : Boolean(document.getElementById('maintenanceEnabledToggle')?.checked);
+      const title = (document.getElementById('maintenanceTitleInput')?.value || '').trim() || 'Under Maintenance';
+      const message = (document.getElementById('maintenanceMsgInput')?.value || '').trim() || 'Website abhi upgrade ho rahi hai. Thodi der baad dubara try karein — aapka balance poori tarah safe hai.';
+      const eta = (document.getElementById('maintenanceEtaInput')?.value || '').trim();
+      return { enabled, title, message, eta };
+    }
+
+    async function saveMaintenanceSettings(overrideEnabled) {
+      const payload = readMaintenanceForm(overrideEnabled);
+      try {
+        const saved = await window.pushMaintenanceToRTDB(payload);
+        currentMaintenanceState = saved;
+        const toggle = document.getElementById('maintenanceEnabledToggle');
+        if (toggle) toggle.checked = saved.enabled;
+        updateMaintenanceStatusUI();
+        showToast(saved.enabled ? '🛠️ Maintenance Mode ON — sabhi users ke liye website paused!' : '✅ Maintenance Mode OFF — website ab LIVE hai!');
+      } catch (err) {
+        showToast(`Maintenance update fail: ${err.message || 'permission error'}`);
+      }
+    }
+
+    function quickToggleMaintenance(isChecked) {
+      saveMaintenanceSettings(Boolean(isChecked));
+    }
+
+    function toggleMaintenanceActionBtn() {
+      saveMaintenanceSettings(!currentMaintenanceState.enabled);
     }
 
     // ==================== APK MANAGER HANDLERS ====================
