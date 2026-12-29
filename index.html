@@ -783,7 +783,18 @@
           </div>
 
           <!-- Tab: Round Results -->
-          <div id="histTabRounds" class="overflow-x-auto rounded-xl border border-slate-200/80">
+          <div id="histTabRounds" class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-amber-50 border border-amber-200/80 text-xs">
+              <div class="flex items-center gap-2 text-amber-800 font-bold">
+                <span class="inline-flex h-2 w-2 rounded-full bg-amber-500 animate-pulse"></span>
+                <span>Auto-delete ON: <span class="font-extrabold">1 Day (24h)</span> se purana round history database se auto delete hota hai</span>
+                <span id="roundAutoCleanMeta" class="text-[10px] font-semibold text-amber-700/80"></span>
+              </div>
+              <button type="button" onclick="cleanExpiredRoundHistoryNow()" class="bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-extrabold px-3 py-1 rounded-lg transition active:scale-95">
+                Clean 24h+ Now
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-xl border border-slate-200/80">
             <table class="w-full text-left border-collapse min-w-[640px]">
               <thead>
                 <tr class="bg-[#12c269] text-white text-[11px] font-extrabold uppercase tracking-wider">
@@ -797,6 +808,7 @@
               </thead>
               <tbody id="roundHistoryTableBody" class="divide-y divide-slate-100 text-xs"></tbody>
             </table>
+            </div>
           </div>
 
           <!-- Tab: Player Bets -->
@@ -1415,13 +1427,23 @@
 
       adminUnsubs.push(onValue(roundHistoryRef, (snap) => {
         const val = snap.val() || {};
+        latestRoundHistoryMap = val;
+        const serverNow = Date.now() + (Number(window.serverTimeOffsetMs) || 0);
         const list = Object.values(val)
-          .filter(Boolean)
+          .filter(r => r && !(Number(r.createdAt) > 0 && (serverNow - Number(r.createdAt)) >= ROUND_HISTORY_TTL_MS))
           .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
         if (typeof window.applyRemoteRoundHistory === "function") {
           window.applyRemoteRoundHistory(list);
         }
+        window.pruneExpiredRoundHistory(val, { force: false, showFeedback: false });
       }));
+
+      const roundPruneTimer = setInterval(() => {
+        if (latestRoundHistoryMap && typeof window.pruneExpiredRoundHistory === "function") {
+          window.pruneExpiredRoundHistory(latestRoundHistoryMap, { force: false, showFeedback: false });
+        }
+      }, 10 * 60 * 1000);
+      adminUnsubs.push(() => clearInterval(roundPruneTimer));
 
       adminUnsubs.push(onValue(userBetsRef, (snap) => {
         const val = snap.val() || {};
@@ -1637,6 +1659,80 @@
         downloadCount: 0,
         updatedAt: Date.now()
       });
+    };
+
+    const ROUND_HISTORY_TTL_MS = 24 * 60 * 60 * 1000;
+    const ROUND_PRUNE_THROTTLE_MS = 5 * 60 * 1000;
+    let latestRoundHistoryMap = {};
+    let lastRoundPruneAt = 0;
+    let roundPruneInFlight = false;
+
+    window.pruneExpiredRoundHistory = async function (rawMap, opts = {}) {
+      const { force = false, showFeedback = false } = opts;
+      if (!currentAdminUser) {
+        if (showFeedback && typeof showToast === "function") showToast("Admin login required.");
+        return 0;
+      }
+      const nowMs = Date.now();
+      if (!force && (nowMs - lastRoundPruneAt) < ROUND_PRUNE_THROTTLE_MS) return 0;
+      if (roundPruneInFlight) return 0;
+
+      const sourceMap = (rawMap && typeof rawMap === "object") ? rawMap : (latestRoundHistoryMap || {});
+      const serverNow = Date.now() + (Number(window.serverTimeOffsetMs) || 0);
+      const expiredKeys = Object.keys(sourceMap).filter((k) => {
+        const item = sourceMap[k];
+        if (!item || typeof item !== "object") return false;
+        const createdAt = Number(item.createdAt);
+        return Number.isFinite(createdAt) && createdAt > 0 && (serverNow - createdAt) >= ROUND_HISTORY_TTL_MS;
+      });
+
+      lastRoundPruneAt = nowMs;
+      const metaEl = document.getElementById("roundAutoCleanMeta");
+      if (!expiredKeys.length) {
+        if (metaEl) metaEl.textContent = "(Checked • 0 expired)";
+        if (showFeedback && typeof showToast === "function") {
+          showToast("1 day se purana koi round record nahi mila.");
+        }
+        return 0;
+      }
+
+      roundPruneInFlight = true;
+      let deletedCount = 0;
+      try {
+        for (let i = 0; i < expiredKeys.length; i += 400) {
+          const chunk = expiredKeys.slice(i, i + 400);
+          const updates = {};
+          chunk.forEach((k) => { updates[k] = null; });
+          await update(roundHistoryRef, updates);
+          deletedCount += chunk.length;
+        }
+        if (metaEl) metaEl.textContent = `(Last cleaned: ${deletedCount} deleted)`;
+        if (showFeedback && typeof showToast === "function") {
+          showToast(`${deletedCount} old round records (24h+) database se delete ho gaye!`);
+        }
+      } catch (err) {
+        console.error("Round history auto-delete error:", err);
+        if (showFeedback && typeof showToast === "function") {
+          showToast("Old round cleanup failed: " + (err && err.message ? err.message : "Permission error"));
+        }
+      } finally {
+        roundPruneInFlight = false;
+      }
+      return deletedCount;
+    };
+
+    window.cleanExpiredRoundHistoryNow = async function () {
+      try {
+        const snap = await get(roundHistoryRef);
+        const val = snap.exists() ? (snap.val() || {}) : {};
+        latestRoundHistoryMap = val;
+        await window.pruneExpiredRoundHistory(val, { force: true, showFeedback: true });
+      } catch (err) {
+        console.error("Manual round history cleanup error:", err);
+        if (typeof showToast === "function") {
+          showToast("Cleanup failed: " + (err && err.message ? err.message : "Network error"));
+        }
+      }
     };
 
     window.pushNoticeToRTDB = function (noticeText) {
@@ -3512,7 +3608,7 @@
               <td class="py-2.5 px-3.5 text-right text-[11px] text-slate-400">${escapeHtml(ts)}</td>
             </tr>
           `;
-        }).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">No round results recorded yet.</td></tr>`;
+        }).join('') : `<tr><td colspan="6" class="py-8 text-center text-slate-400 font-semibold">No round results in the last 24 hours.</td></tr>`;
       }
 
       // Player Bets
