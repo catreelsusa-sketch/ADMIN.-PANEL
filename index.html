@@ -6,6 +6,13 @@
   <title>YaarWin - Admin Control Center (RTDB Live)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" />
+  <link rel="preconnect" href="https://wingo-c59df-default-rtdb.firebaseio.com" crossorigin />
+  <link rel="dns-prefetch" href="https://wingo-c59df-default-rtdb.firebaseio.com" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js" />
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -82,7 +89,7 @@
 <body class="min-h-screen flex flex-col lg:flex-row">
 
   <!-- ==================== ADMIN AUTH SECURITY GATE ==================== -->
-  <div id="adminAuthOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="adminAuthOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 flex items-center justify-center p-4">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
       <div class="bg-gradient-to-br from-[#12c269] to-[#0b8a49] px-6 py-5 text-white">
         <div class="flex items-center gap-3">
@@ -168,7 +175,7 @@
   </div>
 
   <!-- ==================== MOBILE OVERLAY BACKDROP ==================== -->
-  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-[1px] z-40 lg:hidden"></div>
+  <div id="sidebarBackdrop" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 lg:hidden"></div>
 
   <!-- ==================== SIDEBAR NAVIGATION ==================== -->
   <aside id="adminSidebar" class="sidebar-drawer fixed lg:static inset-y-0 left-0 z-50 w-[280px] bg-white border-r border-slate-200/80 flex flex-col justify-between -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
@@ -298,7 +305,7 @@
   <!-- ==================== MAIN CONTENT AREA ==================== -->
   <div class="flex-1 flex flex-col min-w-0">
 
-    <header class="bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-6 py-3.5 sticky top-0 z-30 flex items-center justify-between gap-3">
+    <header class="bg-white border-b border-slate-200/90 px-4 lg:px-6 py-3.5 sticky top-0 z-30 flex items-center justify-between gap-3 shadow-xs">
       <div class="flex items-center gap-3 min-w-0">
         <button onclick="toggleSidebar(true)" aria-label="Open Menu" class="lg:hidden w-10 h-10 rounded-xl bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-[#12c269] flex items-center justify-center shrink-0 transition">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
@@ -625,7 +632,7 @@
             </div>
 
             <div class="relative w-full sm:w-72">
-              <input id="playerSearchInput" type="text" oninput="renderUsersTable()" placeholder="Search by UID or Username..." class="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269] focus:bg-white transition" />
+              <input id="playerSearchInput" type="text" oninput="debouncedRenderUsers()" placeholder="Search by UID or Username..." class="w-full bg-slate-100 border border-slate-200 rounded-xl pl-9 pr-3.5 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269] focus:bg-white transition" />
               <svg class="w-4 h-4 text-slate-400 absolute left-3 top-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                 <circle cx="11" cy="11" r="8"/>
                 <path d="m21 21-4.3-4.3"/>
@@ -778,7 +785,7 @@
               <option value="WinGo 3Min">WinGo 3Min</option>
               <option value="WinGo 5Min">WinGo 5Min</option>
             </select>
-            <input id="historySearchInput" type="text" oninput="renderHistoryAuditView()" placeholder="Filter by UID, Period, or title..." class="flex-1 min-w-[200px] bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269] focus:bg-white" />
+            <input id="historySearchInput" type="text" oninput="debouncedRenderHistory()" placeholder="Filter by UID, Period, or title..." class="flex-1 min-w-[200px] bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-[#12c269] focus:bg-white" />
             <button type="button" onclick="clearHistoryFilters()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl">Clear</button>
           </div>
 
@@ -1124,7 +1131,7 @@
   </div>
 
   <!-- ==================== EDIT WALLET MODAL ==================== -->
-  <div id="editWalletModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+  <div id="editWalletModal" class="hidden fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <div>
@@ -1159,7 +1166,7 @@
   </div>
 
   <!-- ==================== DELETE USER CONFIRM MODAL ==================== -->
-  <div id="deleteUserConfirmModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+  <div id="deleteUserConfirmModal" class="hidden fixed inset-0 bg-slate-900/65 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -1186,7 +1193,7 @@
   </div>
 
   <!-- ==================== DEPOSIT & WITHDRAWAL RESET MODAL ==================== -->
-  <div id="resetFinanceModal" class="hidden fixed inset-0 bg-slate-900/65 backdrop-blur-[1px] z-50 flex items-center justify-center p-4">
+  <div id="resetFinanceModal" class="hidden fixed inset-0 bg-slate-900/65 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
       <div class="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
         <div>
@@ -1251,7 +1258,6 @@
   <!-- ==================== FIREBASE REALTIME DATABASE & AUTH MODULE (v13.4.0) ==================== -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
     import {
       getDatabase,
       ref,
@@ -1281,11 +1287,6 @@
     };
 
     const app = initializeApp(firebaseConfig);
-    try {
-      getAnalytics(app);
-    } catch (e) {
-      console.warn("Analytics skipped:", e);
-    }
     const db = getDatabase(app);
     const auth = getAuth(app);
 
@@ -1722,6 +1723,13 @@
     };
 
     window.cleanExpiredRoundHistoryNow = async function () {
+      if (typeof window.ywCheckRateLimit === "function") {
+        const rl = window.ywCheckRateLimit("round_cleanup", { max: 2, windowMs: 60000, cooldownMs: 30000 });
+        if (!rl.ok) {
+          if (typeof showToast === "function") showToast(`Thoda rukein — ${rl.retrySec}s baad cleanup run karein.`);
+          return;
+        }
+      }
       try {
         const snap = await get(roundHistoryRef);
         const val = snap.exists() ? (snap.val() || {}) : {};
@@ -2333,7 +2341,8 @@
 
     window.applyRemoteRoundHistory = function (list) {
       roundHistoryList = Array.isArray(list) ? list : [];
-      renderHistoryAuditView();
+      if (activeAdminPageKey === 'history') renderHistoryAuditView();
+      else dirtyAdminPages.history = true;
     };
 
     window.applyRemoteAllUserBets = function (betsMap) {
@@ -2346,8 +2355,12 @@
         });
       });
       allUserBetsFlat = flat.reverse();
-      renderHistoryAuditView();
-      renderAuditProfitKPIs();
+      if (activeAdminPageKey === 'history') {
+        renderHistoryAuditView();
+        renderAuditProfitKPIs();
+      } else {
+        dirtyAdminPages.history = true;
+      }
     };
 
     window.applyRemoteAllTransactions = function (txMap) {
@@ -2360,7 +2373,8 @@
         });
       });
       allTransactionsFlat = flat.reverse();
-      renderHistoryAuditView();
+      if (activeAdminPageKey === 'history') renderHistoryAuditView();
+      else dirtyAdminPages.history = true;
     };
 
     let currentMaintenanceState = {
@@ -2519,7 +2533,23 @@
       }
     }
 
+    let activeAdminPageKey = 'dashboard';
+    const dirtyAdminPages = { users: true, deposits: true, withdrawals: true, history: true };
+    let __usersSearchTimer = null;
+    let __historySearchTimer = null;
+
+    function debouncedRenderUsers() {
+      clearTimeout(__usersSearchTimer);
+      __usersSearchTimer = setTimeout(() => renderUsersTable(), 120);
+    }
+
+    function debouncedRenderHistory() {
+      clearTimeout(__historySearchTimer);
+      __historySearchTimer = setTimeout(() => renderHistoryAuditView(), 120);
+    }
+
     function switchAdminPage(pageKey) {
+      activeAdminPageKey = pageKey;
       document.querySelectorAll('.admin-page').forEach(sec => sec.classList.add('hidden'));
       const target = document.getElementById(`page-${pageKey}`);
       if (target) target.classList.remove('hidden');
@@ -2535,8 +2565,21 @@
         }
       });
 
+      if (pageKey === 'history' && dirtyAdminPages.history) {
+        dirtyAdminPages.history = false;
+        renderHistoryAuditView();
+        renderAuditProfitKPIs();
+      } else if (pageKey === 'users' && dirtyAdminPages.users) {
+        dirtyAdminPages.users = false;
+        renderUsersTable();
+      } else if (pageKey === 'controller') {
+        updateControllerDisplay();
+      } else if (pageKey === 'dashboard') {
+        syncAdminModeClocks();
+      }
+
       toggleSidebar(false);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'auto' });
     }
 
     let toastTimer = null;
@@ -2689,7 +2732,51 @@
       renderNumberLockGrid();
     };
 
+    const __ywAdminRateBuckets = {};
+    window.ywCheckRateLimit = function (key, opts) {
+      const max = (opts && opts.max) || 5;
+      const windowMs = (opts && opts.windowMs) || 60000;
+      const cooldownMs = (opts && opts.cooldownMs) || 0;
+      const persist = Boolean(opts && opts.persist);
+      const storageKey = "yw_admin_rl_" + key;
+      const now = Date.now();
+      let list = __ywAdminRateBuckets[key] || [];
+      if (persist && list.length === 0) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) list = parsed.map(Number).filter((t) => Number.isFinite(t));
+          }
+        } catch (_) {}
+      }
+      list = list.filter((t) => now - t < windowMs);
+      if (cooldownMs > 0 && list.length > 0) {
+        const wait = cooldownMs - (now - list[list.length - 1]);
+        if (wait > 0) {
+          __ywAdminRateBuckets[key] = list;
+          return { ok: false, retrySec: Math.ceil(wait / 1000) };
+        }
+      }
+      if (list.length >= max) {
+        const wait = windowMs - (now - list[0]);
+        __ywAdminRateBuckets[key] = list;
+        return { ok: false, retrySec: Math.max(1, Math.ceil(wait / 1000)) };
+      }
+      list.push(now);
+      __ywAdminRateBuckets[key] = list;
+      if (persist) {
+        try { localStorage.setItem(storageKey, JSON.stringify(list)); } catch (_) {}
+      }
+      return { ok: true, retrySec: 0 };
+    };
+
     function lockNumberResult(num) {
+      const rl = window.ywCheckRateLimit("lock_result", { max: 10, windowMs: 30000 });
+      if (!rl.ok) {
+        showToast(`Rate limit: ${rl.retrySec}s wait karke lock karein.`);
+        return;
+      }
       const st = wingoModes[selectedCtrlMode];
       const targetPeriod = st.period.toString();
       st.lockedNumber = num;
@@ -2713,6 +2800,11 @@
     }
 
     function lockSizeResult(sizeVal) {
+      const rl = window.ywCheckRateLimit("lock_result", { max: 10, windowMs: 30000 });
+      if (!rl.ok) {
+        showToast(`Rate limit: ${rl.retrySec}s wait karke lock karein.`);
+        return;
+      }
       const st = wingoModes[selectedCtrlMode];
       const targetPeriod = st.period.toString();
       st.lockedSize = sizeVal;
@@ -2739,6 +2831,11 @@
     }
 
     function resetToAutoRandom() {
+      const rl = window.ywCheckRateLimit("lock_result", { max: 10, windowMs: 30000 });
+      if (!rl.ok) {
+        showToast(`Rate limit: ${rl.retrySec}s wait karein.`);
+        return;
+      }
       const st = wingoModes[selectedCtrlMode];
       const targetPeriod = st.period.toString();
       st.lockedNumber = null;
@@ -2784,22 +2881,35 @@
       });
 
       const t30 = formatMMSS(wingoModes['WinGo 30sec'].remaining);
-      document.getElementById('globalHeaderTimer').textContent = t30;
+      const headerT = document.getElementById('globalHeaderTimer');
+      if (headerT) headerT.textContent = t30;
       const inline30 = document.getElementById('inline30sTimer');
       if (inline30) inline30.textContent = t30;
 
-      document.getElementById('dashTimer30s').textContent = t30;
-      document.getElementById('dashPeriod30s').textContent = wingoModes['WinGo 30sec'].period.toString();
-      document.getElementById('dashTimer1m').textContent = formatMMSS(wingoModes['WinGo 1Min'].remaining);
-      document.getElementById('dashPeriod1m').textContent = wingoModes['WinGo 1Min'].period.toString();
-      document.getElementById('dashTimer3m').textContent = formatMMSS(wingoModes['WinGo 3Min'].remaining);
-      document.getElementById('dashPeriod3m').textContent = wingoModes['WinGo 3Min'].period.toString();
-      document.getElementById('dashTimer5m').textContent = formatMMSS(wingoModes['WinGo 5Min'].remaining);
-      document.getElementById('dashPeriod5m').textContent = wingoModes['WinGo 5Min'].period.toString();
+      if (activeAdminPageKey === 'dashboard') {
+        const d30 = document.getElementById('dashTimer30s');
+        if (d30) d30.textContent = t30;
+        const p30 = document.getElementById('dashPeriod30s');
+        if (p30) p30.textContent = wingoModes['WinGo 30sec'].period.toString();
+        const d1 = document.getElementById('dashTimer1m');
+        if (d1) d1.textContent = formatMMSS(wingoModes['WinGo 1Min'].remaining);
+        const p1 = document.getElementById('dashPeriod1m');
+        if (p1) p1.textContent = wingoModes['WinGo 1Min'].period.toString();
+        const d3 = document.getElementById('dashTimer3m');
+        if (d3) d3.textContent = formatMMSS(wingoModes['WinGo 3Min'].remaining);
+        const p3 = document.getElementById('dashPeriod3m');
+        if (p3) p3.textContent = wingoModes['WinGo 3Min'].period.toString();
+        const d5 = document.getElementById('dashTimer5m');
+        if (d5) d5.textContent = formatMMSS(wingoModes['WinGo 5Min'].remaining);
+        const p5 = document.getElementById('dashPeriod5m');
+        if (p5) p5.textContent = wingoModes['WinGo 5Min'].period.toString();
+      }
 
-      updateControllerDisplay();
-      if (rolledSelected) {
-        renderNumberLockGrid();
+      if (activeAdminPageKey === 'controller') {
+        updateControllerDisplay();
+        if (rolledSelected) {
+          renderNumberLockGrid();
+        }
       }
     }
 
@@ -3079,6 +3189,11 @@
     }
 
     function handleDepositAction(orderId, newStatus) {
+      const rl = window.ywCheckRateLimit("dep_action", { max: 20, windowMs: 30000 });
+      if (!rl.ok) {
+        showToast(`Bahut tezi se clicks hue. ${rl.retrySec}s wait karein.`);
+        return;
+      }
       const item = depositQueue.find(d => d.orderId === orderId);
       if (!item || item.status !== 'Pending') return;
       item.status = newStatus;
@@ -3193,6 +3308,11 @@
     }
 
     function handleWithdrawAction(withdrawId, actionStatus) {
+      const rl = window.ywCheckRateLimit("wd_action", { max: 20, windowMs: 30000 });
+      if (!rl.ok) {
+        showToast(`Bahut tezi se clicks hue. ${rl.retrySec}s wait karein.`);
+        return;
+      }
       const item = withdrawalQueue.find(w => w.withdrawId === withdrawId);
       if (!item || item.status !== 'Pending') return;
       item.status = actionStatus;
@@ -3478,9 +3598,17 @@
     // ==================== ADMIN AUTH HANDLERS ====================
     async function handleAdminLoginSubmit(event) {
       event.preventDefault();
+      const errBox = document.getElementById('adminLoginError');
+      const rl = window.ywCheckRateLimit("admin_login", { max: 5, windowMs: 60000, persist: true });
+      if (!rl.ok) {
+        if (errBox) {
+          errBox.textContent = `Security rate limit: ${rl.retrySec}s baad login try karein.`;
+          errBox.classList.remove('hidden');
+        }
+        return;
+      }
       const email = (document.getElementById('adminLoginEmail')?.value || '').trim();
       const pw = document.getElementById('adminLoginPassword')?.value || '';
-      const errBox = document.getElementById('adminLoginError');
       const btn = document.getElementById('adminLoginSubmitBtn');
       if (errBox) errBox.classList.add('hidden');
       if (btn) { btn.disabled = true; btn.textContent = 'Signing in...'; }
@@ -3699,6 +3827,11 @@
     }
 
     async function saveMaintenanceSettings(overrideEnabled) {
+      const rl = window.ywCheckRateLimit("maint_save", { max: 5, windowMs: 30000 });
+      if (!rl.ok) {
+        showToast(`Rate limit: ${rl.retrySec}s baad update karein.`);
+        return;
+      }
       const payload = readMaintenanceForm(overrideEnabled);
       try {
         const saved = await window.pushMaintenanceToRTDB(payload);
@@ -3750,6 +3883,11 @@
     }
 
     async function saveApkConfig() {
+      const rl = window.ywCheckRateLimit("apk_save", { max: 5, windowMs: 30000 });
+      if (!rl.ok) {
+        showToast(`Rate limit: ${rl.retrySec}s baad APK publish karein.`);
+        return;
+      }
       const appName = (document.getElementById('apkAppNameInput')?.value || '').trim() || 'YaarWin Official App';
       const version = (document.getElementById('apkVersionInput')?.value || '').trim() || 'v1.0.0';
       const fileSize = (document.getElementById('apkFileSizeInput')?.value || '').trim() || '-- MB';
@@ -3759,8 +3897,12 @@
       const releaseNotes = (document.getElementById('apkReleaseNotesInput')?.value || '').trim();
       const enabled = Boolean(document.getElementById('apkEnabledToggle')?.checked);
 
-      if (!downloadUrl) {
-        showToast('Please enter a valid APK Download URL');
+      if (!downloadUrl || !/^https?:\/\//i.test(downloadUrl)) {
+        showToast('Please enter a valid https:// APK Download URL');
+        return;
+      }
+      if (!/^https?:\/\//i.test(webUrl)) {
+        showToast('Website URL must start with https:// or http://');
         return;
       }
       try {
